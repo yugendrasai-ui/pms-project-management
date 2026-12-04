@@ -96,7 +96,7 @@ function TaskStatusDonut({
         </text>
       </svg>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "0.55rem", flex: 1, minWidth: "150px" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "0.55rem", flex: "1 1 130px", minWidth: 0 }}>
         {segments.map((seg) => {
           const pct = total > 0 ? Math.round((seg.count / total) * 100) : 0;
           return (
@@ -291,8 +291,7 @@ export function DashboardPage() {
                     <table className="data-table">
                       <thead>
                         <tr>
-                          <th>Title</th>
-                          <th>Assigned to</th>
+                          <th>Task</th>
                           <th>Priority</th>
                           <th>Status</th>
                         </tr>
@@ -301,22 +300,22 @@ export function DashboardPage() {
                         {data.upcoming_tasks.map((task) => (
                           <tr key={task.id}>
                             <td>
-                              <Link to={`/tasks/${task.id}`} style={{ fontWeight: 600, color: "var(--text-primary)" }}>
+                              <Link to={`/tasks/${task.id}`} style={{ fontWeight: 600, color: "var(--text-primary)", display: "block" }}>
                                 <span className="mono" style={{ fontSize: "0.75rem", color: "var(--text-tertiary)", marginRight: "0.4rem" }}>
                                   {task.task_key}
                                 </span>
                                 {task.title}
                               </Link>
-                            </td>
-                            <td>
-                              {task.assignee_name ? (
-                                <span style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem" }}>
-                                  <Avatar name={task.assignee_name} size={22} />
-                                  <span>{task.assignee_name}</span>
-                                </span>
-                              ) : (
-                                <span className="field-hint">Unassigned</span>
-                              )}
+                              <div className="field-hint" style={{ marginTop: "0.2rem", display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+                                {task.assignee_name ? (
+                                  <>
+                                    <Avatar name={task.assignee_name} size={18} />
+                                    <span>{task.assignee_name}</span>
+                                  </>
+                                ) : (
+                                  <span>Unassigned</span>
+                                )}
+                              </div>
                             </td>
                             <td>
                               <span className={priorityClass(task.priority)}>
