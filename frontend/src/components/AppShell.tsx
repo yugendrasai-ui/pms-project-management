@@ -1,0 +1,218 @@
+import React, { useEffect, useState } from "react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
+import { Avatar } from "./Avatar";
+import { LogoMark } from "./LogoMark";
+
+export function AppShell({
+  title,
+  subtitle,
+  actions,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const navigate = useNavigate();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setDrawerOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login");
+  };
+
+  return (
+    <div className="app-shell">
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
+
+      {drawerOpen && (
+        <div
+          aria-hidden="true"
+          onClick={() => setDrawerOpen(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(19, 22, 26, 0.45)",
+            zIndex: 50,
+          }}
+        />
+      )}
+
+      <aside className={`sidebar ${drawerOpen ? "open" : ""}`} aria-label="Workspace sidebar">
+        <div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <LogoMark />
+            <button
+              type="button"
+              className="btn btn-sm mobile-only"
+              onClick={() => setDrawerOpen(false)}
+              aria-label="Close navigation menu"
+            >
+              Close
+            </button>
+          </div>
+
+          <nav className="sidebar-nav" aria-label="Primary navigation">
+            <NavLink
+              to="/dashboard"
+              className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+              onClick={() => setDrawerOpen(false)}
+            >
+              <span>Dashboard</span>
+              <span className="mono" style={{ fontSize: "0.75rem", color: "var(--text-tertiary)" }}>
+                01
+              </span>
+            </NavLink>
+            <NavLink
+              to="/projects"
+              className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+              onClick={() => setDrawerOpen(false)}
+            >
+              <span>Projects</span>
+              <span className="mono" style={{ fontSize: "0.75rem", color: "var(--text-tertiary)" }}>
+                02
+              </span>
+            </NavLink>
+            <NavLink
+              to="/policies"
+              className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+              onClick={() => setDrawerOpen(false)}
+            >
+              <span>PBAC Policies</span>
+              <span className="mono" style={{ fontSize: "0.75rem", color: "var(--text-tertiary)" }}>
+                03
+              </span>
+            </NavLink>
+          </nav>
+        </div>
+
+        <div
+          style={{
+            borderTop: "1px solid var(--border-hairline)",
+            paddingTop: "1rem",
+            display: "flex",
+            flexDirection: "column",
+            gap: "0.75rem",
+          }}
+        >
+          {user && (
+            <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
+              <Avatar name={user.full_name} size={34} />
+              <div style={{ minWidth: 0 }}>
+                <div
+                  style={{
+                    fontWeight: 600,
+                    fontSize: "0.875rem",
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  {user.full_name}
+                </div>
+                <div
+                  className="field-hint"
+                  style={{
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  {user.email}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <button type="button" className="btn btn-sm" onClick={handleLogout} style={{ width: "100%" }}>
+            Sign out
+          </button>
+        </div>
+      </aside>
+
+      <div className="main-column">
+        <header className="topbar">
+          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", minWidth: 0 }}>
+            <button
+              type="button"
+              className="btn btn-sm mobile-only"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={drawerOpen}
+            >
+              Menu
+            </button>
+            <div style={{ minWidth: 0 }}>
+              <div className="mono" style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+                PBAC-ENFORCED WORKSPACE
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+            >
+              {theme === "light" ? "Dark slate" : "Light paper"}
+            </button>
+          </div>
+        </header>
+
+        <main id="main-content" className="page-content">
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "flex-end",
+              justifyContent: "space-between",
+              gap: "1rem",
+              marginBottom: "1.5rem",
+              paddingBottom: "1rem",
+              borderBottom: "1px solid var(--border-hairline)",
+            }}
+          >
+            <div>
+              <h1>{title}</h1>
+              {subtitle && (
+                <p className="field-hint" style={{ marginTop: "0.3rem", fontSize: "0.9375rem" }}>
+                  {subtitle}
+                </p>
+              )}
+            </div>
+            {actions && <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem" }}>{actions}</div>}
+          </div>
+
+          {children}
+        </main>
+
+        <footer className="app-footer">
+          <span>Docket Workspace: Policy-Based Access Control (PBAC)</span>
+          <div style={{ display: "flex", gap: "1rem" }}>
+            <NavLink to="/projects">Projects</NavLink>
+            <NavLink to="/policies">Active Policies</NavLink>
+          </div>
+        </footer>
+      </div>
+    </div>
+  );
+}

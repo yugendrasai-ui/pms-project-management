@@ -1,0 +1,167 @@
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { LogoMark } from "../components/LogoMark";
+import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
+
+export function RegisterPage() {
+  const { register } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const navigate = useNavigate();
+
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (fullName.trim().length < 2) {
+      setError("Full name must be at least 2 characters.");
+      return;
+    }
+    if (!email.includes("@")) {
+      setError("Enter a valid email address.");
+      return;
+    }
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters long.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+    try {
+      await register(email.trim(), fullName.trim(), password);
+      navigate("/dashboard");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create account.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="auth-layout">
+      <aside className="auth-aside">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <LogoMark />
+          <button type="button" className="btn btn-sm" onClick={toggleTheme}>
+            {theme === "light" ? "Dark slate" : "Light paper"}
+          </button>
+        </div>
+
+        <div style={{ maxWidth: "44ch" }}>
+          <div className="mono" style={{ fontSize: "0.75rem", color: "var(--core-navy)", marginBottom: "0.75rem" }}>
+            ACCOUNT PROVISIONING
+          </div>
+          <h1>Create your engineering workspace account.</h1>
+          <p className="field-hint" style={{ marginTop: "0.9rem", fontSize: "0.95rem" }}>
+            Once registered, you can create projects, invite teammates by email, manage tasks in list or board views, and inspect every active PBAC rule.
+          </p>
+        </div>
+
+        <div className="field-hint">Docket Full-Stack Workspace</div>
+      </aside>
+
+      <main className="auth-main">
+        <div className="auth-card">
+          <h2 style={{ fontSize: "1.4rem" }}>Create an account</h2>
+          <p className="field-hint" style={{ marginTop: "0.3rem" }}>
+            All credentials are hashed with bcrypt and issued scoped JWT tokens.
+          </p>
+
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            style={{ marginTop: "1.35rem", display: "flex", flexDirection: "column", gap: "0.95rem" }}
+          >
+            {error && (
+              <div className="field-error" role="alert">
+                {error}
+              </div>
+            )}
+
+            <div className="field">
+              <label className="field-label" htmlFor="reg-name">
+                Full name
+              </label>
+              <input
+                id="reg-name"
+                type="text"
+                className="input"
+                autoComplete="name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Alex Rivera"
+                required
+              />
+            </div>
+
+            <div className="field">
+              <label className="field-label" htmlFor="reg-email">
+                Email address
+              </label>
+              <input
+                id="reg-email"
+                type="email"
+                className="input"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="alex@company.com"
+                required
+              />
+            </div>
+
+            <div className="field">
+              <label className="field-label" htmlFor="reg-password">
+                Password
+              </label>
+              <input
+                id="reg-password"
+                type="password"
+                className="input"
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Minimum 8 characters"
+                required
+              />
+            </div>
+
+            <div className="field">
+              <label className="field-label" htmlFor="reg-confirm">
+                Confirm password
+              </label>
+              <input
+                id="reg-confirm"
+                type="password"
+                className="input"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter password"
+                required
+              />
+            </div>
+
+            <button type="submit" className="btn btn-primary" disabled={submitting} style={{ width: "100%" }}>
+              {submitting ? "Creating account..." : "Create free account"}
+            </button>
+          </form>
+
+          <p className="field-hint" style={{ marginTop: "1.25rem", textAlign: "center" }}>
+            Already registered? <Link to="/login">Sign in instead</Link>
+          </p>
+        </div>
+      </main>
+    </div>
+  );
+}

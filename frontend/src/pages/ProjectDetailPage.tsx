@@ -1,0 +1,683 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ApiClientError } from "../api/client";
+import {
+  addProjectMember,
+  deleteProject,
+  fetchProject,
+  removeProjectMember,
+  updateProject,
+} from "../api/projects";
+import { createTask, deleteTask, fetchProjectTasks, updateTask } from "../api/tasks";
+import type {
+  PaginatedTasks,
+  Project,
+  ProjectStatus,
+  Task,
+  TaskPriority,
+  TaskStatus,
+} from "../api/types";
+import { AppShell } from "../components/AppShell";
+import { Avatar } from "../components/Avatar";
+import { PolicyBadge } from "../components/PolicyBadge";
+import { ProjectModal } from "../components/ProjectModal";
+import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
+import { TaskModal } from "../components/TaskModal";
+import { useToast } from "../context/ToastContext";
+
+const STATUSES: TaskStatus[] = ["Todo", "In Progress", "Completed"];
+
+function statusClass(status: TaskStatus): string {
+  if (status === "Completed") return "tag tag-completed";
+  if (status === "In Progress") return "tag tag-progress";
+  return "tag tag-todo";
+}
+
+function priorityClass(priority: TaskPriority): string {
+  if (priority === "High") return "tag tag-high";
+  if (priority === "Medium") return "tag tag-medium";
+  return "tag tag-low";
+}
+
+export function ProjectDetailPage() {
+  const { projectId } = useParams<{ projectId: string }>();
+  const navigate = useNavigate();
+  const { pushToast } = useToast();
+
+  const [project, setProject] = useState<Project | null>(null);
+  const [tasksPage, setTasksPage] = useState<PaginatedTasks | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<TaskStatus | "">("");
+  const [priorityFilter, setPriorityFilter] = useState<TaskPriority | "">("");
+  const [page, setPage] = useState(1);
+  const [viewMode, setViewMode] = useState<"board" | "table">("board");
+
+  const [memberEmail, setMemberEmail] = useState("");
+  const [addingMember, setAddingMember] = useState(false);
+
+  const [editProjectOpen, setEditProjectOpen] = useState(false);
+  const [taskModalOpen, setTaskModalOpen] = useState(false);
+  const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
+  const [dragOverCol, setDragOverCol] = useState<TaskStatus | null>(null);
+
+  const loadAll = useCallback(async () => {
+    if (!projectId) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const [proj, taskData] = await Promise.all([
+        fetchProject(projectId),
+        fetchProjectTasks(projectId, {
+          search,
+          status: statusFilter,
+          priority: priorityFilter,
+          page: viewMode === "board" ? 1 : page,
+          pageSize: viewMode === "board" ? 100 : 8,
+        }),
+      ]);
+      setProject(proj);
+      setTasksPage(taskData);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load project.");
+    } finally {
+      setLoading(false);
+    }
+  }, [projectId, search, statusFilter, priorityFilter, page, viewMode]);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  const handleUpdateProject = async (values: {
+    key: string;
+    name: string;
+    description: string;
+    status: ProjectStatus;
+  }) => {
+    if (!project) return;
+    await updateProject(project.id, {
+      name: values.name,
+      description: values.description,
+      status: values.status,
+    });
+    pushToast({ kind: "success", title: "Project updated" });
+    await loadAll();
+  };
+
+  const handleDeleteProject = async () => {
+    if (!project) return;
+    if (!window.confirm(`Delete project ${project.key} (${project.name}) and all of its tasks?`)) {
+      return;
+    }
+    try {
+      await deleteProject(project.id);
+      pushToast({ kind: "success", title: `Deleted project ${project.key}` });
+      navigate("/projects");
+    } catch (err) {
+      pushToast({
+        kind: "error",
+        title: "Delete blocked",
+        detail: err instanceof Error ? err.message : "Unable to delete project.",
+      });
+    }
+  };
+
+  const handleAddMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!project || !memberEmail.trim()) return;
+    setAddingMember(true);
+    try {
+      const updated = await addProjectMember(project.id, memberEmail.trim());
+      setProject(updated);
+      setMemberEmail("");
+      pushToast({ kind: "success", title: "Member added", detail: "Project membership updated." });
+    } catch (err) {
+      pushToast({
+        kind: "error",
+        title: "Could not add member",
+        detail: err instanceof Error ? err.message : "Failed to add member.",
+      });
+    } finally {
+      setAddingMember(false);
+    }
+  };
+
+  const handleRemoveMember = async (userId: string, fullName: string) => {
+    if (!project) return;
+    try {
+      const updated = await removeProjectMember(project.id, userId);
+      setProject(updated);
+      pushToast({ kind: "info", title: `Removed ${fullName}` });
+    } catch (err) {
+      pushToast({
+        kind: "error",
+        title: "Removal failed",
+        detail: err instanceof Error ? err.message : "Could not remove member.",
+      });
+    }
+  };
+
+  const handleCreateTask = async (values: {
+    title: string;
+    description: string;
+    status: TaskStatus;
+    priority: TaskPriority;
+    due_date: string | null;
+    assignee_id: string | null;
+  }) => {
+    if (!project) return;
+    const created = await createTask(project.id, values);
+    pushToast({ kind: "success", title: `Created ${created.task_key}`, detail: created.title });
+    await loadAll();
+  };
+
+  const handleStatusChange = async (task: Task, nextStatus: TaskStatus) => {
+    if (task.status === nextStatus) return;
+    try {
+      await updateTask(task.id, { status: nextStatus });
+      pushToast({ kind: "success", title: `${task.task_key} moved to ${nextStatus}` });
+      await loadAll();
+    } catch (err) {
+      const ruleId = err instanceof ApiClientError && err.ruleId ? ` (${err.ruleId})` : "";
+      pushToast({
+        kind: "error",
+        title: `Policy blocked status change${ruleId}`,
+        detail: err instanceof Error ? err.message : "Could not update task status.",
+      });
+    }
+  };
+
+  const handleDeleteTask = async (task: Task) => {
+    try {
+      await deleteTask(task.id);
+      pushToast({ kind: "info", title: `Deleted ${task.task_key}` });
+      await loadAll();
+    } catch (err) {
+      pushToast({
+        kind: "error",
+        title: "Task delete blocked",
+        detail: err instanceof Error ? err.message : "Unable to delete task.",
+      });
+    }
+  };
+
+  if (loading && !project) {
+    return (
+      <AppShell title="Project Details">
+        <LoadingState label="Loading project workspace..." />
+      </AppShell>
+    );
+  }
+
+  if (error && !project) {
+    return (
+      <AppShell title="Project Details">
+        <ErrorState message={error} onRetry={loadAll} />
+      </AppShell>
+    );
+  }
+
+  if (!project) return null;
+
+  const canUpdateProject = Boolean(project.permissions["project:update"]?.allowed);
+  const canDeleteProject = Boolean(project.permissions["project:delete"]?.allowed);
+  const canManageMembers = Boolean(project.permissions["project:manage_members"]?.allowed);
+  const canCreateTask = Boolean(project.permissions["task:create"]?.allowed);
+
+  return (
+    <AppShell
+      title={`${project.key}: ${project.name}`}
+      subtitle={project.description || "No description provided for this project."}
+      actions={
+        <>
+          {canCreateTask && (
+            <button type="button" className="btn btn-primary" onClick={() => setTaskModalOpen(true)}>
+              New task
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn"
+            disabled={!canUpdateProject}
+            title={project.permissions["project:update"]?.reason}
+            onClick={() => setEditProjectOpen(true)}
+          >
+            Edit project
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger"
+            disabled={!canDeleteProject}
+            title={project.permissions["project:delete"]?.reason}
+            onClick={handleDeleteProject}
+          >
+            Delete project
+          </button>
+        </>
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+        {/* PBAC Summary + Members Row */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+            gap: "1rem",
+          }}
+        >
+          <section className="panel" aria-label="Project policy evaluation">
+            <div className="panel-header">
+              <h2>PBAC Access Summary</h2>
+              <span className="tag">{project.status}</span>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+              <PolicyBadge decision={project.permissions["project:view"]} />
+              <PolicyBadge decision={project.permissions["project:update"]} />
+              <PolicyBadge decision={project.permissions["project:delete"]} />
+              <PolicyBadge decision={project.permissions["project:manage_members"]} />
+            </div>
+            <p className="field-hint" style={{ marginTop: "0.75rem" }}>
+              {canUpdateProject
+                ? "You are the project owner: project settings, member management, and Todo task deletion are permitted."
+                : "You are a project member: you may view the project and create tasks, while project edits and deletion require ownership."}
+            </p>
+          </section>
+
+          <section className="panel" aria-label="Project members">
+            <div className="panel-header">
+              <h2>Members ({project.members.length})</h2>
+              <span className="mono field-hint">PBAC-PROJ-04</span>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+              {project.members.map((member) => {
+                const isOwner = member.user_id === project.owner_id;
+                return (
+                  <div
+                    key={member.user_id}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "0.65rem",
+                      padding: "0.4rem 0",
+                      borderBottom: "1px solid var(--border-hairline)",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", minWidth: 0 }}>
+                      <Avatar name={member.full_name} size={28} />
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 500, fontSize: "0.875rem" }}>
+                          {member.full_name}{" "}
+                          {isOwner && (
+                            <span className="tag tag-completed" style={{ marginLeft: "0.3rem" }}>
+                              Owner
+                            </span>
+                          )}
+                        </div>
+                        <div className="field-hint">{member.email}</div>
+                      </div>
+                    </div>
+
+                    {canManageMembers && !isOwner && (
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => handleRemoveMember(member.user_id, member.full_name)}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {canManageMembers && (
+              <form onSubmit={handleAddMember} style={{ display: "flex", gap: "0.5rem", marginTop: "0.85rem" }}>
+                <label htmlFor="add-member-email" className="skip-link">
+                  Member email
+                </label>
+                <input
+                  id="add-member-email"
+                  type="email"
+                  className="input"
+                  value={memberEmail}
+                  onChange={(e) => setMemberEmail(e.target.value)}
+                  placeholder="teammate@company.com"
+                  required
+                />
+                <button type="submit" className="btn btn-secondary" disabled={addingMember}>
+                  {addingMember ? "Adding..." : "Add member"}
+                </button>
+              </form>
+            )}
+          </section>
+        </div>
+
+        {/* Task Controls */}
+        <section className="panel" aria-label="Task controls and view switcher">
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "0.75rem",
+            }}
+          >
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem", flex: "1 1 540px" }}>
+              <label htmlFor="task-search" className="skip-link">
+                Search tasks
+              </label>
+              <input
+                id="task-search"
+                type="search"
+                className="input"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search tasks by title, description, or key..."
+                style={{ flex: "1 1 220px" }}
+              />
+
+              <label htmlFor="task-filter-status" className="skip-link">
+                Filter by status
+              </label>
+              <select
+                id="task-filter-status"
+                className="select"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value as TaskStatus | "");
+                  setPage(1);
+                }}
+                style={{ width: "auto", minWidth: "145px" }}
+              >
+                <option value="">All statuses</option>
+                <option value="Todo">Todo</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+              </select>
+
+              <label htmlFor="task-filter-priority" className="skip-link">
+                Filter by priority
+              </label>
+              <select
+                id="task-filter-priority"
+                className="select"
+                value={priorityFilter}
+                onChange={(e) => {
+                  setPriorityFilter(e.target.value as TaskPriority | "");
+                  setPage(1);
+                }}
+                style={{ width: "auto", minWidth: "145px" }}
+              >
+                <option value="">All priorities</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+
+            <div role="tablist" aria-label="Task view mode" style={{ display: "flex", gap: "0.35rem" }}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === "board"}
+                className={`btn btn-sm ${viewMode === "board" ? "btn-secondary" : ""}`}
+                onClick={() => setViewMode("board")}
+              >
+                Board view
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === "table"}
+                className={`btn btn-sm ${viewMode === "table" ? "btn-secondary" : ""}`}
+                onClick={() => {
+                  setPage(1);
+                  setViewMode("table");
+                }}
+              >
+                Paginated list
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Task Listing / Board */}
+        {loading && <LoadingState label="Refreshing tasks..." />}
+        {!loading && error && <ErrorState message={error} onRetry={loadAll} />}
+
+        {!loading && !error && tasksPage && tasksPage.items.length === 0 && (
+          <EmptyState
+            title="No tasks found"
+            description="Adjust your search or filters, or create a new task in this project."
+            action={
+              canCreateTask ? (
+                <button type="button" className="btn btn-primary" onClick={() => setTaskModalOpen(true)}>
+                  Create task
+                </button>
+              ) : undefined
+            }
+          />
+        )}
+
+        {!loading && !error && tasksPage && tasksPage.items.length > 0 && viewMode === "board" && (
+          <div className="kanban-grid" aria-label="Kanban task board">
+            {STATUSES.map((colStatus) => {
+              const colTasks = tasksPage.items.filter((t) => t.status === colStatus);
+              return (
+                <section
+                  key={colStatus}
+                  className={`kanban-col ${dragOverCol === colStatus ? "drag-over" : ""}`}
+                  aria-label={`${colStatus} column`}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragOverCol(colStatus);
+                  }}
+                  onDragLeave={() => setDragOverCol(null)}
+                  onDrop={async (e) => {
+                    e.preventDefault();
+                    setDragOverCol(null);
+                    if (!draggedTaskId) return;
+                    const target = tasksPage.items.find((t) => t.id === draggedTaskId);
+                    setDraggedTaskId(null);
+                    if (target) {
+                      await handleStatusChange(target, colStatus);
+                    }
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                    <h3>{colStatus}</h3>
+                    <span className="tag tabular">{colTasks.length}</span>
+                  </div>
+
+                  {colTasks.map((task) => {
+                    const canUpdate = Boolean(task.permissions["task:update"]?.allowed);
+                    return (
+                      <article
+                        key={task.id}
+                        className="kanban-card"
+                        draggable={canUpdate}
+                        onDragStart={() => setDraggedTaskId(task.id)}
+                        onDragEnd={() => {
+                          setDraggedTaskId(null);
+                          setDragOverCol(null);
+                        }}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.4rem" }}>
+                          <span className="mono" style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+                            {task.task_key}
+                          </span>
+                          <span className={priorityClass(task.priority)}>{task.priority}</span>
+                        </div>
+
+                        <Link
+                          to={`/tasks/${task.id}`}
+                          style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.9375rem" }}
+                        >
+                          {task.title}
+                        </Link>
+
+                        <div className="field-hint" style={{ display: "flex", justifyContent: "space-between" }}>
+                          <span>{task.assignee_name || "Unassigned"}</span>
+                          <span className="tabular">{task.due_date || "No due date"}</span>
+                        </div>
+
+                        <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", marginTop: "0.2rem" }}>
+                          <label htmlFor={`board-status-${task.id}`} className="skip-link">
+                            Status for {task.task_key}
+                          </label>
+                          <select
+                            id={`board-status-${task.id}`}
+                            className="select"
+                            value={task.status}
+                            disabled={!canUpdate}
+                            title={task.permissions["task:update"]?.reason}
+                            onChange={(e) => handleStatusChange(task, e.target.value as TaskStatus)}
+                            style={{ minHeight: "36px", fontSize: "0.8125rem", padding: "0.25rem 0.5rem" }}
+                          >
+                            <option value="Todo">Todo</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Completed">Completed</option>
+                          </select>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </section>
+              );
+            })}
+          </div>
+        )}
+
+        {!loading && !error && tasksPage && tasksPage.items.length > 0 && viewMode === "table" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Key</th>
+                    <th>Title</th>
+                    <th>Status</th>
+                    <th>Priority</th>
+                    <th>Assignee</th>
+                    <th>Due Date</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tasksPage.items.map((task) => {
+                    const canUpdate = Boolean(task.permissions["task:update"]?.allowed);
+                    const canDelete = Boolean(task.permissions["task:delete"]?.allowed);
+                    return (
+                      <tr key={task.id}>
+                        <td className="mono">{task.task_key}</td>
+                        <td>
+                          <Link to={`/tasks/${task.id}`} style={{ fontWeight: 600 }}>
+                            {task.title}
+                          </Link>
+                        </td>
+                        <td>
+                          <select
+                            aria-label={`Change status for ${task.task_key}`}
+                            className="select"
+                            value={task.status}
+                            disabled={!canUpdate}
+                            title={task.permissions["task:update"]?.reason}
+                            onChange={(e) => handleStatusChange(task, e.target.value as TaskStatus)}
+                            style={{ minHeight: "36px", width: "auto", fontSize: "0.8125rem" }}
+                          >
+                            <option value="Todo">Todo</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Completed">Completed</option>
+                          </select>
+                        </td>
+                        <td>
+                          <span className={priorityClass(task.priority)}>{task.priority}</span>
+                        </td>
+                        <td>{task.assignee_name || "Unassigned"}</td>
+                        <td className="tabular">{task.due_date || "Not set"}</td>
+                        <td>
+                          <div style={{ display: "flex", gap: "0.4rem" }}>
+                            <Link to={`/tasks/${task.id}`} className="btn btn-sm">
+                              Inspect
+                            </Link>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-danger"
+                              disabled={!canDelete}
+                              title={task.permissions["task:delete"]?.reason}
+                              onClick={() => handleDeleteTask(task)}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: "0.75rem",
+              }}
+            >
+              <span className="field-hint tabular">
+                Page {tasksPage.page} of {tasksPage.total_pages} ({tasksPage.total} total tasks)
+              </span>
+              <div style={{ display: "flex", gap: "0.5rem" }}>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={tasksPage.page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={tasksPage.page >= tasksPage.total_pages}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <ProjectModal
+        open={editProjectOpen}
+        mode="edit"
+        initial={project}
+        onClose={() => setEditProjectOpen(false)}
+        onSubmit={handleUpdateProject}
+      />
+
+      <TaskModal
+        open={taskModalOpen}
+        mode="create"
+        members={project.members}
+        onClose={() => setTaskModalOpen(false)}
+        onSubmit={handleCreateTask}
+      />
+    </AppShell>
+  );
+}
