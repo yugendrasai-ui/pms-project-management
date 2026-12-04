@@ -37,31 +37,31 @@ export function LoginPage() {
     <div className="auth-layout">
       <aside className="auth-aside">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <LogoMark onDark />
+          <LogoMark />
           <button
             type="button"
-            className="btn btn-sm btn-rail"
+            className="btn btn-sm"
             onClick={toggleTheme}
             aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
           >
             {theme === "light" ? <IconMoon /> : <IconSun />}
-            <span>{theme === "light" ? "Dark slate" : "Light paper"}</span>
+            <span>{theme === "light" ? "Dark mode" : "Light mode"}</span>
           </button>
         </div>
 
-        <div style={{ maxWidth: "46ch", display: "flex", flexDirection: "column", gap: "1.15rem" }}>
+        <div style={{ maxWidth: "46ch", display: "flex", flexDirection: "column", gap: "1.2rem" }}>
           <div>
-            <div className="mono" style={{ fontSize: "0.75rem", color: "#93C5FD", marginBottom: "0.6rem" }}>
-              PROJECT &amp; TASK WORKSPACE
+            <div className="mono" style={{ fontSize: "0.75rem", color: "var(--accent)", marginBottom: "0.55rem", fontWeight: 600 }}>
+              PROJECT MANAGEMENT SYSTEM
             </div>
             <h1>Structured project delivery governed by explicit policy.</h1>
             <p className="field-hint" style={{ marginTop: "0.75rem", fontSize: "0.95rem" }}>
-              Docket separates authorization from business logic using centralized Policy-Based Access Control (PBAC) rules evaluated against project membership, task ownership, and completion criteria.
+              PMS separates authorization from business logic using centralized Policy-Based Access Control (PBAC) rules evaluated against project membership, task ownership, and completion criteria.
             </p>
           </div>
 
           <div className="auth-preview-card">
-            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.8rem", fontWeight: 600, color: "#E2E8F0" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.82rem", fontWeight: 600 }}>
               <IconShield size={15} />
               <span>Task Priority &amp; Status System</span>
             </div>
@@ -88,12 +88,12 @@ export function LoginPage() {
               margin: 0,
               display: "grid",
               gap: "0.65rem",
-              borderTop: "1px solid var(--rail-border)",
+              borderTop: "1px solid var(--border-hairline)",
               paddingTop: "1rem",
             }}
           >
             <div>
-              <dt style={{ fontWeight: 600, fontSize: "0.875rem", color: "#FFFFFF" }}>
+              <dt style={{ fontWeight: 600, fontSize: "0.875rem" }}>
                 <span className="mono">authorize(user, action, resource)</span>
               </dt>
               <dd className="field-hint" style={{ margin: "0.15rem 0 0" }}>
@@ -101,9 +101,7 @@ export function LoginPage() {
               </dd>
             </div>
             <div>
-              <dt style={{ fontWeight: 600, fontSize: "0.875rem", color: "#FFFFFF" }}>
-                JWT + Rotating Refresh Tokens
-              </dt>
+              <dt style={{ fontWeight: 600, fontSize: "0.875rem" }}>JWT + Rotating Refresh Tokens</dt>
               <dd className="field-hint" style={{ margin: "0.15rem 0 0" }}>
                 Immediate token revocation on sign out and automatic session renewal.
               </dd>
@@ -111,12 +109,12 @@ export function LoginPage() {
           </dl>
         </div>
 
-        <div className="field-hint">Docket Full-Stack Workspace</div>
+        <div className="field-hint">PMS Full-Stack Workspace</div>
       </aside>
 
       <main className="auth-main">
         <div className="auth-card">
-          <h2 style={{ fontSize: "1.4rem" }}>Sign in to Docket</h2>
+          <h2 style={{ fontSize: "1.4rem" }}>Sign in to PMS</h2>
           <p className="field-hint" style={{ marginTop: "0.3rem" }}>
             Access your projects, task boards, and active PBAC policies.
           </p>
@@ -170,7 +168,7 @@ export function LoginPage() {
           </form>
 
           <p className="field-hint" style={{ marginTop: "1.25rem", textAlign: "center" }}>
-            New to Docket? <Link to="/register">Create an account</Link>
+            New to PMS? <Link to="/register">Create an account</Link>
           </p>
         </div>
       </main>

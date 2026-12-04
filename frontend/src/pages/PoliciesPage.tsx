@@ -30,6 +30,7 @@ export function PoliciesPage() {
     <AppShell
       title="PBAC Policy Engine"
       subtitle="Live rules loaded from backend/config/policies.yaml and evaluated centrally via authorize(user, action, resource)."
+      sectionLabel="PBAC Policies"
     >
       {loading && <LoadingState label="Loading YAML policy definitions..." />}
       {!loading && error && <ErrorState message={error} onRetry={load} />}

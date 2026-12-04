@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "Docket Project Management API",
-    "description": "REST API collection for Docket featuring JWT authentication and YAML-driven PBAC authorization.",
+    "name": "PMS Project Management API",
+    "description": "REST API collection for PMS featuring JWT authentication and YAML-driven PBAC authorization.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [

@@ -1,16 +1,16 @@
-# DESIGN.md: Docket (Project & Task Management Workspace)
+# DESIGN.md: PMS (Project Management System)
 
 ## Identity & Character
-- **Product Name**: Docket
+- **Product Name**: PMS (Project Management System)
 - **Audience**: Engineering teams, technical leads, and hiring reviewers evaluating full-stack craft and policy-driven access control.
-- **Personality**: Architectural, crisp, and tactile. Inspired by an engineer's precision draftsheet and studio ledger rather than glossy consumer SaaS templates.
-- **Identity Motif**: Structural `1px` hairline frames, sharp architectural radii (`4px` controls, `6px` cards/panels, never all-pill), tabular numerals, and explicit monospaced PBAC policy tags (`task:update`, `task:delete`) that make authorization state transparent in the interface.
+- **Personality**: Airy, modern, and analytical. Inspired by crisp light-studio workspace dashboards with soft-tinted borderless cards, live status/priority charts, and clean tabular typography.
+- **Identity Motif**: Borderless soft-tinted metric cards (`14px`–`16px` radius), clean horizontal hairlines, tabular numerals, and explicit monospaced PBAC policy tags (`PBAC-TASK-04`) that make authorization state transparent in the interface.
 
 ## Design Read & Dials
-Reading this as: Project & task management web application for engineering teams, in a light-first architectural studio style (deep Prussian Navy navigation rail + warm paper canvas + semantic priority color coding, with a full charcoal-slate dark mode toggle), dial **ENERGY 3 / RHYTHM 2 / MOTION 1**.
+Reading this as: Project & task management web application for engineering teams, in an airy modern studio style (clean white left sidebar, soft-tinted borderless KPI cards, live Donut & Bar charts, and right-hand Activity/Team rail, with a full dark slate toggle), dial **ENERGY 2 / RHYTHM 3 / MOTION 1**.
 
-- **ENERGY 3 (Bold & Expressive Studio)**: Deep Prussian Navy navigation & auth anchor (`#162A45`), crisp paper surfaces, vibrant semantic color coding for priorities (Red High, Amber Medium, Blue Low) and statuses (Slate Todo, Amber In Progress, Emerald Completed).
-- **RHYTHM 2 (Consistent with purposeful breaks)**: Persistent left workspace rail + varied main content blocks (compact KPI strip, asymmetric project index / board columns, structured detail inspector).
+- **ENERGY 2 (Balanced & Crisp)**: Clean white canvas with gentle pastel KPI surfaces (`#EAF2FF`, `#F1F4F9`, `#FFF4E5`, `#E8FAEF`, `#FFEFEF`), vibrant semantic color coding for priorities (Red High, Amber Medium, Blue Low) and statuses (Slate Todo, Indigo In Progress, Emerald Completed).
+- **RHYTHM 3 (Asymmetric & Varied)**: 3-column desktop Dashboard (left nav, center KPI strip + Donut/Table split + Overview Bar Chart, right Activities & Teammates rail).
 - **MOTION 1 (Restrained)**: Instant hover/focus feedback, clean drag-and-drop transitions, subtle state changes; all non-essential motion disabled under `prefers-reduced-motion: reduce`.
 
 ## Color System (R-29: 2 Core Colors + 1 Accent + Neutrals)
@@ -54,6 +54,6 @@ Reading this as: Project & task management web application for engineering teams
   - `/tasks/:id` (full task detail view, inline edit/completion rules, PBAC action explanation, activity audit trail)
   - `/policies` (read-only viewer of the live YAML PBAC policy configuration so reviewers can inspect rules directly)
 - **Assets (R-23)**:
-  - **Logo**: Custom minimal geometric SVG square-bracket mark paired with the `Docket` wordmark.
+  - **Logo**: Custom minimal geometric SVG `P` monogram mark paired with the `PMS` wordmark.
   - **Avatars**: Deterministic initial-based monograms using restrained palette tones (no generated/stock portraits).
   - **Data**: 100% computed from PostgreSQL/SQLite; empty, loading, and error states designed for every view.

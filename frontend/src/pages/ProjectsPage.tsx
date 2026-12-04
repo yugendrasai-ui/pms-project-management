@@ -60,6 +60,7 @@ export function ProjectsPage() {
     <AppShell
       title="Projects"
       subtitle="Visible projects are filtered by PBAC-PROJ-01 (membership required)."
+      sectionLabel="Projects"
       actions={
         <button type="button" className="btn btn-primary" onClick={() => setModalOpen(true)}>
           <IconPlus />

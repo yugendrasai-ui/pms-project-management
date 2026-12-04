@@ -123,6 +123,7 @@ export function TaskDetailPage() {
     <AppShell
       title={`${task.task_key}: ${task.title}`}
       subtitle={`Project: ${task.project_name} | Created by ${task.creator_name}`}
+      sectionLabel={`Tasks / ${task.task_key}`}
       actions={
         <>
           <Link to={`/projects/${task.project_id}`} className="btn">

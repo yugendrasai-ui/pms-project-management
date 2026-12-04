@@ -11,7 +11,7 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 class Settings(BaseSettings):
     """Environment-driven application configuration."""
 
-    app_name: str = "Docket"
+    app_name: str = "PMS"
     environment: str = "development"
     log_level: str = "INFO"
 

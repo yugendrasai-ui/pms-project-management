@@ -52,31 +52,31 @@ export function RegisterPage() {
     <div className="auth-layout">
       <aside className="auth-aside">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <LogoMark onDark />
+          <LogoMark />
           <button
             type="button"
-            className="btn btn-sm btn-rail"
+            className="btn btn-sm"
             onClick={toggleTheme}
             aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
           >
             {theme === "light" ? <IconMoon /> : <IconSun />}
-            <span>{theme === "light" ? "Dark slate" : "Light paper"}</span>
+            <span>{theme === "light" ? "Dark mode" : "Light mode"}</span>
           </button>
         </div>
 
         <div style={{ maxWidth: "44ch", display: "flex", flexDirection: "column", gap: "1.1rem" }}>
           <div>
-            <div className="mono" style={{ fontSize: "0.75rem", color: "#93C5FD", marginBottom: "0.6rem" }}>
+            <div className="mono" style={{ fontSize: "0.75rem", color: "var(--accent)", marginBottom: "0.55rem", fontWeight: 600 }}>
               ACCOUNT PROVISIONING
             </div>
-            <h1>Create your engineering workspace account.</h1>
+            <h1>Create your PMS workspace account.</h1>
             <p className="field-hint" style={{ marginTop: "0.75rem", fontSize: "0.95rem" }}>
               Once registered, you can create projects, invite teammates by email, manage tasks in color-coded Kanban or paginated table views, and inspect every active PBAC rule.
             </p>
           </div>
 
           <div className="auth-preview-card">
-            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.8rem", fontWeight: 600, color: "#E2E8F0" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.82rem", fontWeight: 600 }}>
               <IconShield size={15} />
               <span>Visual Priority &amp; Completion Tracking</span>
             </div>
@@ -95,7 +95,7 @@ export function RegisterPage() {
           </div>
         </div>
 
-        <div className="field-hint">Docket Full-Stack Workspace</div>
+        <div className="field-hint">PMS Full-Stack Workspace</div>
       </aside>
 
       <main className="auth-main">

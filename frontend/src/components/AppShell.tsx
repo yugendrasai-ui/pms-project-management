@@ -17,11 +17,13 @@ import { LogoMark } from "./LogoMark";
 export function AppShell({
   title,
   subtitle,
+  sectionLabel = "Overview",
   actions,
   children,
 }: {
   title: string;
   subtitle?: string;
+  sectionLabel?: string;
   actions?: React.ReactNode;
   children: React.ReactNode;
 }) {
@@ -58,7 +60,7 @@ export function AppShell({
           style={{
             position: "fixed",
             inset: 0,
-            background: "rgba(19, 22, 26, 0.45)",
+            background: "rgba(15, 23, 42, 0.4)",
             zIndex: 50,
           }}
         />
@@ -66,11 +68,11 @@ export function AppShell({
 
       <aside className={`sidebar ${drawerOpen ? "open" : ""}`} aria-label="Workspace sidebar">
         <div>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <LogoMark onDark />
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 0.35rem" }}>
+            <LogoMark />
             <button
               type="button"
-              className="btn btn-sm btn-rail mobile-only"
+              className="btn btn-sm mobile-only"
               onClick={() => setDrawerOpen(false)}
               aria-label="Close navigation menu"
             >
@@ -79,6 +81,7 @@ export function AppShell({
           </div>
 
           <nav className="sidebar-nav" aria-label="Primary navigation">
+            <div className="sidebar-section-label">Workspace</div>
             <NavLink
               to="/dashboard"
               className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
@@ -99,6 +102,10 @@ export function AppShell({
                 <span>Projects</span>
               </span>
             </NavLink>
+
+            <div className="sidebar-section-label" style={{ marginTop: "1rem" }}>
+              Authorization
+            </div>
             <NavLink
               to="/policies"
               className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
@@ -151,7 +158,7 @@ export function AppShell({
             </div>
           )}
 
-          <button type="button" className="btn btn-sm btn-rail" onClick={handleLogout} style={{ width: "100%" }}>
+          <button type="button" className="btn btn-sm" onClick={handleLogout} style={{ width: "100%" }}>
             <IconLogout />
             <span>Sign out</span>
           </button>
@@ -171,10 +178,10 @@ export function AppShell({
               <IconMenu />
               <span>Menu</span>
             </button>
-            <div style={{ minWidth: 0 }}>
-              <div className="mono" style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
-                PBAC-ENFORCED WORKSPACE
-              </div>
+            <div className="breadcrumb" aria-label="Breadcrumb">
+              <span>PMS</span>
+              <span>/</span>
+              <span className="breadcrumb-current">{sectionLabel}</span>
             </div>
           </div>
 
@@ -186,7 +193,7 @@ export function AppShell({
               aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
             >
               {theme === "light" ? <IconMoon /> : <IconSun />}
-              <span>{theme === "light" ? "Dark slate" : "Light paper"}</span>
+              <span>{theme === "light" ? "Dark mode" : "Light mode"}</span>
             </button>
           </div>
         </header>
@@ -199,15 +206,13 @@ export function AppShell({
               alignItems: "flex-end",
               justifyContent: "space-between",
               gap: "1rem",
-              marginBottom: "1.5rem",
-              paddingBottom: "1rem",
-              borderBottom: "1px solid var(--border-hairline)",
+              marginBottom: "1.35rem",
             }}
           >
             <div>
               <h1>{title}</h1>
               {subtitle && (
-                <p className="field-hint" style={{ marginTop: "0.3rem", fontSize: "0.9375rem" }}>
+                <p className="field-hint" style={{ marginTop: "0.25rem", fontSize: "0.9rem" }}>
                   {subtitle}
                 </p>
               )}
@@ -219,7 +224,7 @@ export function AppShell({
         </main>
 
         <footer className="app-footer">
-          <span>Docket Workspace: Policy-Based Access Control (PBAC)</span>
+          <span>PMS: Policy-Based Access Control Workspace</span>
           <div style={{ display: "flex", gap: "1rem" }}>
             <NavLink to="/projects">Projects</NavLink>
             <NavLink to="/policies">Active Policies</NavLink>

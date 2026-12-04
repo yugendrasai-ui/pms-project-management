@@ -239,6 +239,7 @@ export function ProjectDetailPage() {
     <AppShell
       title={`${project.key}: ${project.name}`}
       subtitle={project.description || "No description provided for this project."}
+      sectionLabel={`Projects / ${project.key}`}
       actions={
         <>
           {canCreateTask && (

@@ -1,8 +1,16 @@
 from dataclasses import dataclass
-from typing import List
+from typing import Dict, List
 
 from app.authorization.pbac import PBACEngine
-from app.domain.entities import ActivityEntity, ProjectEntity, ProjectStatus, TaskEntity, TaskStatus, UserEntity
+from app.domain.entities import (
+    ActivityEntity,
+    ProjectEntity,
+    ProjectStatus,
+    TaskEntity,
+    TaskPriority,
+    TaskStatus,
+    UserEntity,
+)
 from app.domain.repositories import ActivityRepository, ProjectRepository, TaskRepository
 
 
@@ -13,6 +21,8 @@ class DashboardStats:
     total_tasks: int
     completed_tasks: int
     pending_tasks: int
+    status_counts: Dict[str, int]
+    priority_counts: Dict[str, int]
     recent_projects: List[ProjectEntity]
     upcoming_tasks: List[TaskEntity]
     recent_activity: List[ActivityEntity]
@@ -37,7 +47,7 @@ class DashboardService:
             for p in self.project_repo.list_for_user(user.id)
             if self.pbac.evaluate(user, "project:view", p).allowed
         ]
-        all_tasks = self.task_repo.list_for_user_projects(user_id=user.id, page=1, page_size=200).items
+        all_tasks = self.task_repo.list_for_user_projects(user_id=user.id, page=1, page_size=500).items
 
         total_projects = len(projects)
         active_projects = sum(1 for p in projects if p.status == ProjectStatus.ACTIVE)
@@ -45,7 +55,18 @@ class DashboardService:
         completed_tasks = sum(1 for t in all_tasks if t.status == TaskStatus.COMPLETED)
         pending_tasks = total_tasks - completed_tasks
 
-        pending_list = [t for t in all_tasks if t.status != TaskStatus.COMPLETED][:6]
+        status_counts = {
+            TaskStatus.TODO.value: sum(1 for t in all_tasks if t.status == TaskStatus.TODO),
+            TaskStatus.IN_PROGRESS.value: sum(1 for t in all_tasks if t.status == TaskStatus.IN_PROGRESS),
+            TaskStatus.COMPLETED.value: completed_tasks,
+        }
+        priority_counts = {
+            TaskPriority.HIGH.value: sum(1 for t in all_tasks if t.priority == TaskPriority.HIGH),
+            TaskPriority.MEDIUM.value: sum(1 for t in all_tasks if t.priority == TaskPriority.MEDIUM),
+            TaskPriority.LOW.value: sum(1 for t in all_tasks if t.priority == TaskPriority.LOW),
+        }
+
+        recent_tasks = all_tasks[:6]
         activity = self.activity_repo.list_for_user_projects(user.id, limit=12)
 
         return DashboardStats(
@@ -54,7 +75,9 @@ class DashboardService:
             total_tasks=total_tasks,
             completed_tasks=completed_tasks,
             pending_tasks=pending_tasks,
+            status_counts=status_counts,
+            priority_counts=priority_counts,
             recent_projects=projects[:6],
-            upcoming_tasks=pending_list,
+            upcoming_tasks=recent_tasks,
             recent_activity=activity,
         )

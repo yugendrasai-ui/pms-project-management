@@ -174,6 +174,8 @@ class DashboardOut(BaseModel):
     total_tasks: int
     completed_tasks: int
     pending_tasks: int
+    status_counts: Dict[str, int]
+    priority_counts: Dict[str, int]
     recent_projects: List[ProjectOut]
     upcoming_tasks: List[TaskOut]
     recent_activity: List[ActivityOut]

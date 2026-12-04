@@ -1,18 +1,18 @@
-# Docket: Lightweight Project Management Platform
+# PMS: Lightweight Project Management System
 
-Docket is a full-stack project and task management platform built with **FastAPI**, **React (TypeScript)**, **PostgreSQL**, and **Docker Compose**. Every protected operation is governed by a centralized, YAML-configurable **Policy-Based Access Control (PBAC)** layer (`authorize(user, action, resource)`) with zero Role-Based Access Control (RBAC).
+PMS is a full-stack project and task management platform built with **FastAPI**, **React (TypeScript)**, **PostgreSQL**, and **Docker Compose**. Every protected operation is governed by a centralized, YAML-configurable **Policy-Based Access Control (PBAC)** layer (`authorize(user, action, resource)`) with zero Role-Based Access Control (RBAC).
 
 ---
 
 ## Project Overview
 
-Docket enables engineering teams to organize projects, manage project memberships, and track tasks across Todo, In Progress, and Completed states while making authorization rules explicit and auditable:
+PMS enables engineering teams to organize projects, manage project memberships, and track tasks across Todo, In Progress, and Completed states while making authorization rules explicit and auditable:
 
 - **JWT Authentication + Rotating Refresh Tokens**: User registration, login, logout (immediate access-token `jti` revocation + refresh-token invalidation), bcrypt password hashing, and silent token refresh.
 - **Centralized PBAC Engine (`backend/app/authorization/`)**: Declarative policies defined in `backend/config/policies.yaml` evaluate user attributes, resource ownership/membership, and task state/completion readiness.
 - **Project & Member Management**: Create, view (member-scoped), update/archive (owner-only), delete (owner-only), and add/remove team members by email.
 - **Task Management**: Create, view, edit, delete, search, filter by status/priority, paginate, and update status via drag-and-drop Kanban board or accessible table dropdowns.
-- **Live Dashboard & Audit Trail**: Real-time database counts (Total Projects, Active Projects, Total Tasks, Completed Tasks, Pending Tasks) alongside a chronological activity timeline.
+- **Live Dashboard & Audit Trail**: Real-time database counts (Total Projects, Active Projects, Total Tasks, Completed Tasks, Pending Tasks), live SVG Task Status Donut Chart, Status/Priority Bar Chart, and chronological activity timeline + project teammates feed.
 - **Policy Inspector (`/policies`)**: Read-only workspace view exposing the live YAML PBAC rules and condition ASTs.
 
 ---
@@ -126,7 +126,7 @@ See [`.env.example`](.env.example) for the complete template:
 
 | Variable | Default (Dev / Compose) | Description |
 | :--- | :--- | :--- |
-| `APP_NAME` | `Docket` | Application title shown in OpenAPI and logs. |
+| `APP_NAME` | `PMS` | Application title shown in OpenAPI and logs. |
 | `ENVIRONMENT` | `development` | Runtime environment identifier. |
 | `LOG_LEVEL` | `INFO` | Structured JSON logger level. |
 | `JWT_SECRET_KEY` | dev placeholder | Secret key used to sign HS256 JWT access tokens. Replace in production. |

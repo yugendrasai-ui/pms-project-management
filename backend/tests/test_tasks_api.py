@@ -134,3 +134,6 @@ def test_task_lifecycle_pbac_search_filter_and_pagination(client):
     assert d_data["total_tasks"] == 2
     assert d_data["completed_tasks"] == 1
     assert d_data["pending_tasks"] == 1
+    assert d_data["status_counts"]["Completed"] == 1
+    assert d_data["status_counts"]["Todo"] == 1
+    assert d_data["priority_counts"]["High"] == 2

@@ -94,6 +94,8 @@ export interface DashboardSummary {
   total_tasks: number;
   completed_tasks: number;
   pending_tasks: number;
+  status_counts: Record<string, number>;
+  priority_counts: Record<string, number>;
   recent_projects: Project[];
   upcoming_tasks: Task[];
   recent_activity: ActivityEntry[];

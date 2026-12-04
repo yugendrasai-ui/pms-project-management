@@ -31,6 +31,8 @@ def get_dashboard(
             total_tasks=stats.total_tasks,
             completed_tasks=stats.completed_tasks,
             pending_tasks=stats.pending_tasks,
+            status_counts=stats.status_counts,
+            priority_counts=stats.priority_counts,
             recent_projects=[to_project_out(p, current_user, project_service) for p in stats.recent_projects],
             upcoming_tasks=[to_task_out(t, current_user, task_service) for t in stats.upcoming_tasks],
             recent_activity=[to_activity_out(a) for a in stats.recent_activity],

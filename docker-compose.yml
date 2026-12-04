@@ -23,7 +23,7 @@ services:
       db:
         condition: service_healthy
     environment:
-      APP_NAME: ${APP_NAME:-Docket}
+      APP_NAME: ${APP_NAME:-PMS}
       ENVIRONMENT: ${ENVIRONMENT:-production}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-docket-compose-secret-key-change-in-production-32b}
