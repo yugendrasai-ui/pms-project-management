@@ -121,7 +121,7 @@ textarea:disabled,
 /* Layout shell */
 .app-shell {
   display: grid;
-  grid-template-columns: 236px minmax(0, 1fr);
+  grid-template-columns: 220px minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -552,8 +552,8 @@ textarea:disabled,
 /* Dashboard 3-zone layout (analytics center + right feed) */
 .dashboard-shell {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 290px;
-  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr) 265px;
+  gap: 1.15rem;
   align-items: start;
 }
 
@@ -619,7 +619,7 @@ table.data-table {
 
 .data-table th,
 .data-table td {
-  padding: 0.72rem 0.9rem;
+  padding: 0.68rem 0.65rem;
   border-bottom: 1px solid var(--border-hairline);
   vertical-align: middle;
 }
@@ -646,7 +646,7 @@ table.data-table {
 .bar-chart {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.85rem;
+  gap: 0.5rem;
   align-items: end;
   height: 185px;
   padding-top: 1.25rem;
@@ -659,6 +659,7 @@ table.data-table {
   justify-content: flex-end;
   gap: 0.45rem;
   height: 100%;
+  min-width: 0;
 }
 
 .bar-count {
@@ -668,7 +669,7 @@ table.data-table {
 }
 
 .bar-rect {
-  width: 34px;
+  width: 28px;
   max-width: 100%;
   border-radius: 8px 8px 4px 4px;
   min-height: 6px;
@@ -676,10 +677,11 @@ table.data-table {
 }
 
 .bar-label {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   color: var(--text-secondary);
   font-weight: 500;
   text-align: center;
+  white-space: nowrap;
 }
 
 /* Kanban lanes (open column lanes, single-layer cards) */

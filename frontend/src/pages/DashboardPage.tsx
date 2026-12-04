@@ -187,12 +187,12 @@ export function DashboardPage() {
   const lowCount = data?.priority_counts?.["Low"] ?? 0;
 
   const barItems = [
-    { label: "Todo", count: todoCount, color: "#334155" },
-    { label: "In Progress", count: inProgressCount, color: "#4f46e5" },
-    { label: "Completed", count: completedCount, color: "#16a34a" },
-    { label: "High", count: highCount, color: "#dc2626" },
-    { label: "Medium", count: medCount, color: "#d97706" },
-    { label: "Low", count: lowCount, color: "#2563eb" },
+    { label: "Todo", fullLabel: "Todo", count: todoCount, color: "#334155" },
+    { label: "Progress", fullLabel: "In Progress", count: inProgressCount, color: "#4f46e5" },
+    { label: "Done", fullLabel: "Completed", count: completedCount, color: "#16a34a" },
+    { label: "High", fullLabel: "High priority", count: highCount, color: "#dc2626" },
+    { label: "Medium", fullLabel: "Medium priority", count: medCount, color: "#d97706" },
+    { label: "Low", fullLabel: "Low priority", count: lowCount, color: "#2563eb" },
   ];
   const maxBar = Math.max(1, ...barItems.map((b) => b.count));
 
@@ -283,7 +283,7 @@ export function DashboardPage() {
                   {barItems.map((bar) => {
                     const pct = bar.count === 0 ? 6 : Math.max(12, Math.round((bar.count / maxBar) * 100));
                     return (
-                      <div key={bar.label} className="bar-col">
+                      <div key={bar.label} className="bar-col" title={`${bar.fullLabel}: ${bar.count}`}>
                         <span className="bar-count tabular">{bar.count}</span>
                         <div
                           className="bar-rect"
