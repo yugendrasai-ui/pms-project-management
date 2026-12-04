@@ -22,12 +22,13 @@ import { Avatar } from "../components/Avatar";
 import {
   IconBoard,
   IconCalendar,
+  IconCheck,
   IconGrip,
   IconList,
+  IconLock,
   IconPlus,
   IconSearch,
 } from "../components/Icons";
-import { PolicyBadge } from "../components/PolicyBadge";
 import { ProjectModal } from "../components/ProjectModal";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { TaskModal } from "../components/TaskModal";
@@ -234,6 +235,8 @@ export function ProjectDetailPage() {
   const canDeleteProject = Boolean(project.permissions["project:delete"]?.allowed);
   const canManageMembers = Boolean(project.permissions["project:manage_members"]?.allowed);
   const canCreateTask = Boolean(project.permissions["task:create"]?.allowed);
+  const ownerMember = project.members.find((m) => m.user_id === project.owner_id);
+  const ownerName = ownerMember?.full_name || "Project owner";
 
   return (
     <AppShell
@@ -269,76 +272,98 @@ export function ProjectDetailPage() {
         </>
       }
     >
-      <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-        {/* PBAC Summary + Members Row */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+        {/* Compact Owner Access & Members Strip */}
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))",
             gap: "1rem",
           }}
         >
-          <section className="panel" aria-label="Project policy evaluation">
-            <div className="panel-header">
-              <h2>PBAC Access Summary</h2>
-              <span className="tag">{project.status}</span>
+          <section className="panel" aria-label="Project ownership and access" style={{ padding: "1rem 1.15rem" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap" }}>
+              <div style={{ display: "inline-flex", alignItems: "center", gap: "0.55rem" }}>
+                <Avatar name={ownerName} size={28} />
+                <div>
+                  <div style={{ fontSize: "0.875rem", fontWeight: 600 }}>Owner: {ownerName}</div>
+                  <div className="field-hint" style={{ fontSize: "0.78rem" }}>
+                    {canUpdateProject
+                      ? "Full project control enabled for your account."
+                      : `Member view. Settings and deletion require ${ownerName}.`}
+                  </div>
+                </div>
+              </div>
+              <span className={`tag ${project.status === "Active" ? "tag-progress" : "tag-todo"}`}>
+                {project.status}
+              </span>
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
-              <PolicyBadge decision={project.permissions["project:view"]} />
-              <PolicyBadge decision={project.permissions["project:update"]} />
-              <PolicyBadge decision={project.permissions["project:delete"]} />
-              <PolicyBadge decision={project.permissions["project:manage_members"]} />
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.75rem" }}>
+              <span className="tag tag-completed">
+                <IconCheck size={12} /> View project
+              </span>
+              <span className={`tag ${canCreateTask ? "tag-completed" : "tag-todo"}`}>
+                {canCreateTask ? <IconCheck size={12} /> : <IconLock size={12} />} Create tasks
+              </span>
+              <span className={`tag ${canUpdateProject ? "tag-completed" : "tag-todo"}`}>
+                {canUpdateProject ? <IconCheck size={12} /> : <IconLock size={12} />} Edit &amp; delete
+              </span>
+              <span className={`tag ${canManageMembers ? "tag-completed" : "tag-todo"}`}>
+                {canManageMembers ? <IconCheck size={12} /> : <IconLock size={12} />} Manage team
+              </span>
             </div>
-            <p className="field-hint" style={{ marginTop: "0.75rem" }}>
-              {canUpdateProject
-                ? "You are the project owner: project settings, member management, and Todo task deletion are permitted."
-                : "You are a project member: you may view the project and create tasks, while project edits and deletion require ownership."}
-            </p>
           </section>
 
-          <section className="panel" aria-label="Project members">
-            <div className="panel-header">
-              <h2>Members ({project.members.length})</h2>
-              <span className="mono field-hint">PBAC-PROJ-04</span>
+          <section className="panel" aria-label="Project members" style={{ padding: "1rem 1.15rem" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", marginBottom: "0.65rem" }}>
+              <h2 style={{ fontSize: "0.95rem" }}>Team ({project.members.length})</h2>
+              <span className="field-hint" style={{ fontSize: "0.78rem" }}>
+                {canManageMembers ? "You can add or remove members" : `Managed by ${ownerName}`}
+              </span>
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
               {project.members.map((member) => {
                 const isOwner = member.user_id === project.owner_id;
                 return (
                   <div
                     key={member.user_id}
+                    title={member.email}
                     style={{
-                      display: "flex",
+                      display: "inline-flex",
                       alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: "0.65rem",
-                      padding: "0.4rem 0",
-                      borderBottom: "1px solid var(--border-hairline)",
+                      gap: "0.4rem",
+                      padding: "0.24rem 0.5rem",
+                      borderRadius: "8px",
+                      background: "var(--bg-card-white)",
+                      border: "1px solid var(--border-hairline)",
+                      fontSize: "0.8rem",
                     }}
                   >
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", minWidth: 0 }}>
-                      <Avatar name={member.full_name} size={28} />
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontWeight: 500, fontSize: "0.875rem" }}>
-                          {member.full_name}{" "}
-                          {isOwner && (
-                            <span className="tag tag-completed" style={{ marginLeft: "0.3rem" }}>
-                              Owner
-                            </span>
-                          )}
-                        </div>
-                        <div className="field-hint">{member.email}</div>
-                      </div>
-                    </div>
-
+                    <Avatar name={member.full_name} size={20} />
+                    <span style={{ fontWeight: 500 }}>{member.full_name}</span>
+                    {isOwner && (
+                      <span className="tag tag-completed" style={{ padding: "0.08rem 0.38rem", fontSize: "0.68rem" }}>
+                        Owner
+                      </span>
+                    )}
                     {canManageMembers && !isOwner && (
                       <button
                         type="button"
-                        className="btn btn-sm"
+                        aria-label={`Remove ${member.full_name}`}
                         onClick={() => handleRemoveMember(member.user_id, member.full_name)}
+                        style={{
+                          border: "none",
+                          background: "transparent",
+                          color: "var(--danger-text)",
+                          fontWeight: 700,
+                          padding: "0 0.2rem",
+                          lineHeight: 1,
+                          fontSize: "0.9rem",
+                        }}
                       >
-                        Remove
+                        ×
                       </button>
                     )}
                   </div>
@@ -347,7 +372,7 @@ export function ProjectDetailPage() {
             </div>
 
             {canManageMembers && (
-              <form onSubmit={handleAddMember} style={{ display: "flex", gap: "0.5rem", marginTop: "0.85rem" }}>
+              <form onSubmit={handleAddMember} style={{ display: "flex", gap: "0.45rem", marginTop: "0.7rem" }}>
                 <label htmlFor="add-member-email" className="skip-link">
                   Member email
                 </label>
@@ -357,11 +382,12 @@ export function ProjectDetailPage() {
                   className="input"
                   value={memberEmail}
                   onChange={(e) => setMemberEmail(e.target.value)}
-                  placeholder="teammate@company.com"
+                  placeholder="Add teammate by email..."
+                  style={{ minHeight: "38px", fontSize: "0.84rem" }}
                   required
                 />
-                <button type="submit" className="btn btn-secondary" disabled={addingMember}>
-                  {addingMember ? "Adding..." : "Add member"}
+                <button type="submit" className="btn btn-sm btn-secondary" disabled={addingMember}>
+                  {addingMember ? "Adding..." : "Add"}
                 </button>
               </form>
             )}

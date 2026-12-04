@@ -4,7 +4,7 @@ import { fetchProject } from "../api/projects";
 import { deleteTask, fetchTask, fetchTaskActivity, updateTask } from "../api/tasks";
 import type { ActivityEntry, Project, Task, TaskPriority, TaskStatus } from "../api/types";
 import { AppShell } from "../components/AppShell";
-import { PolicyBadge } from "../components/PolicyBadge";
+import { IconCheck, IconLock } from "../components/Icons";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { useToast } from "../context/ToastContext";
 
@@ -118,6 +118,9 @@ export function TaskDetailPage() {
 
   const canUpdate = Boolean(task.permissions["task:update"]?.allowed);
   const canDelete = Boolean(task.permissions["task:delete"]?.allowed);
+  const canComplete = Boolean(task.permissions["task:complete"]?.allowed);
+  const projectOwnerName =
+    project.members.find((m) => m.user_id === task.project_owner_id)?.full_name || "Project owner";
 
   return (
     <AppShell
@@ -162,7 +165,9 @@ export function TaskDetailPage() {
                 {status}
               </span>
             </div>
-            <span className="mono field-hint">PBAC-TASK-03 / 05</span>
+            <span className="field-hint">
+              {task.assignee_name ? `Assigned to ${task.assignee_name}` : "Unassigned"}
+            </span>
           </div>
 
           <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
@@ -279,18 +284,33 @@ export function TaskDetailPage() {
         </section>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-          <section className="panel" aria-label="Task policy decisions">
-            <h2 style={{ marginBottom: "0.75rem" }}>PBAC Policy Evaluation</h2>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
-              <PolicyBadge decision={task.permissions["task:view"]} />
-              <PolicyBadge decision={task.permissions["task:update"]} />
-              <PolicyBadge decision={task.permissions["task:delete"]} />
-              <PolicyBadge decision={task.permissions["task:complete"]} />
+          <section className="panel" aria-label="Task access and completion readiness">
+            <h2 style={{ marginBottom: "0.75rem" }}>Access &amp; Rules</h2>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem", marginBottom: "0.85rem" }}>
+              <span className={`tag ${canUpdate ? "tag-completed" : "tag-todo"}`}>
+                {canUpdate ? <IconCheck size={12} /> : <IconLock size={12} />}
+                {canUpdate ? "Edit allowed" : "Edit restricted"}
+              </span>
+              <span className={`tag ${canComplete ? "tag-completed" : "tag-todo"}`}>
+                {canComplete ? <IconCheck size={12} /> : <IconLock size={12} />}
+                {canComplete ? "Ready to complete" : "Completion blocked"}
+              </span>
+              <span className={`tag ${canDelete ? "tag-completed" : "tag-todo"}`}>
+                {canDelete ? <IconCheck size={12} /> : <IconLock size={12} />}
+                {canDelete ? "Delete allowed" : "Delete restricted"}
+              </span>
             </div>
-            <ul style={{ margin: "0.9rem 0 0", paddingLeft: "1.1rem", fontSize: "0.875rem", color: "var(--text-secondary)" }}>
-              <li>{task.permissions["task:update"]?.reason}</li>
-              <li>{task.permissions["task:delete"]?.reason}</li>
-              <li>{task.permissions["task:complete"]?.reason}</li>
+            <ul style={{ margin: 0, paddingLeft: "1.1rem", fontSize: "0.85rem", color: "var(--text-secondary)", display: "grid", gap: "0.35rem" }}>
+              <li>
+                <strong>Edit access:</strong> Created by {task.creator_name}
+                {task.assignee_name ? `, assigned to ${task.assignee_name}` : ", currently unassigned"}.
+              </li>
+              <li>
+                <strong>Delete rule:</strong> Only {projectOwnerName} can delete this task while status is Todo.
+              </li>
+              <li>
+                <strong>Completion rule:</strong> Requires an assignee, description, priority, and due date.
+              </li>
             </ul>
           </section>
 

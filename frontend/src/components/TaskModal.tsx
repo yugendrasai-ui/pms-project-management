@@ -58,7 +58,7 @@ export function TaskModal({ open, mode, members, initial, onClose, onSubmit }: T
     }
     if (status === "Completed" && (!assigneeId || !dueDate || !description.trim())) {
       setError(
-        "PBAC-TASK-05: Marking a task Completed requires an assignee, a due date, and a description.",
+        "Marking a task Completed requires an assignee, a due date, and a description.",
       );
       return;
     }
@@ -203,7 +203,7 @@ export function TaskModal({ open, mode, members, initial, onClose, onSubmit }: T
           </div>
 
           <p className="field-hint">
-            Policy note (<span className="mono">PBAC-TASK-05</span>): Completing a task requires an assignee, due date, and description.
+            Completion rule: Marking a task Completed requires an assignee, due date, and description.
           </p>
 
           <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.6rem", marginTop: "0.35rem" }}>
