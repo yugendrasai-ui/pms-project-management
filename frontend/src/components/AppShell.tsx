@@ -187,7 +187,7 @@ export function AppShell({
 
       <div className="main-column">
         <header className="topbar">
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", minWidth: 0 }}>
+          <div className="topbar-controls">
             <button
               type="button"
               className="btn btn-sm mobile-only"
@@ -209,14 +209,15 @@ export function AppShell({
               <IconArrowLeft />
               <span>Back</span>
             </button>
-            <div className="breadcrumb" aria-label="Breadcrumb">
-              <span>PMS</span>
-              <span>/</span>
-              <span className="breadcrumb-current">{sectionLabel}</span>
-            </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
+          <div className="breadcrumb" aria-label="Breadcrumb">
+            <span>PMS</span>
+            <span>/</span>
+            <span className="breadcrumb-current">{sectionLabel}</span>
+          </div>
+
+          <div className="topbar-actions">
             <button
               type="button"
               className="btn btn-sm"
