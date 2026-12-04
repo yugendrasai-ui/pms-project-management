@@ -106,6 +106,19 @@ cd backend
 pytest
 ```
 
+Optional sample data seed (adds Indian sample team members, projects, and tasks):
+
+```bash
+cd backend
+python -m app.seed
+```
+
+Sample seeded credentials (password: `DemoPass123!` for all):
+- `aarav.sharma@pms.dev` (Aarav Sharma, owner of `PAY`)
+- `priya.nair@pms.dev` (Priya Nair, owner of `KYC`)
+- `karthik.reddy@pms.dev` (Karthik Reddy, owner of `INFRA`)
+- `rohan.verma@pms.dev`, `ananya.iyer@pms.dev`, `sneha.kulkarni@pms.dev`
+
 ### 2. Frontend
 
 ```bash
