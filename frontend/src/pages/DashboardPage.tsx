@@ -79,29 +79,48 @@ export function DashboardPage() {
               <span className="kpi-label">Total Projects</span>
               <span className="kpi-value tabular">{data.total_projects}</span>
             </div>
-            <div className="kpi-cell">
+            <div className="kpi-cell kpi-blue">
               <span className="kpi-label">Active Projects</span>
-              <span className="kpi-value tabular" style={{ color: "var(--core-navy)" }}>
+              <span className="kpi-value tabular" style={{ color: "var(--prio-low-text)" }}>
                 {data.active_projects}
               </span>
             </div>
-            <div className="kpi-cell">
+            <div className="kpi-cell kpi-amber">
               <span className="kpi-label">Total Tasks</span>
-              <span className="kpi-value tabular">{data.total_tasks}</span>
+              <span className="kpi-value tabular" style={{ color: "var(--prio-med-text)" }}>
+                {data.total_tasks}
+              </span>
             </div>
-            <div className="kpi-cell">
+            <div className="kpi-cell kpi-green">
               <span className="kpi-label">Completed Tasks</span>
-              <span className="kpi-value tabular" style={{ color: "var(--core-sage)" }}>
+              <span className="kpi-value tabular" style={{ color: "var(--status-done-text)" }}>
                 {data.completed_tasks}
               </span>
             </div>
-            <div className="kpi-cell">
+            <div className="kpi-cell kpi-red">
               <span className="kpi-label">Pending Tasks</span>
-              <span className="kpi-value tabular" style={{ color: "var(--accent)" }}>
+              <span className="kpi-value tabular" style={{ color: "var(--prio-high-text)" }}>
                 {data.pending_tasks}
               </span>
             </div>
           </section>
+
+          {data.total_tasks > 0 && (
+            <section className="panel" aria-label="Overall task completion progress">
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.45rem" }}>
+                <span style={{ fontWeight: 600, fontSize: "0.875rem" }}>Workspace Completion Rate</span>
+                <span className="mono tabular" style={{ fontSize: "0.8125rem", color: "var(--status-done-text)" }}>
+                  {Math.round((data.completed_tasks / data.total_tasks) * 100)}% ({data.completed_tasks}/{data.total_tasks})
+                </span>
+              </div>
+              <div className="progress-track">
+                <div
+                  className="progress-fill-done"
+                  style={{ width: `${Math.round((data.completed_tasks / data.total_tasks) * 100)}%` }}
+                />
+              </div>
+            </section>
+          )}
 
           <div className="dashboard-grid">
             <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
@@ -194,7 +213,10 @@ export function DashboardPage() {
                           <span style={{ fontWeight: 500 }}>{task.title}</span>
                         </div>
                         <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
-                          <span className={priorityClass(task.priority)}>{task.priority}</span>
+                          <span className={priorityClass(task.priority)}>
+                            <span className="tag-dot" />
+                            {task.priority}
+                          </span>
                           <span className={statusClass(task.status)}>{task.status}</span>
                         </div>
                       </Link>

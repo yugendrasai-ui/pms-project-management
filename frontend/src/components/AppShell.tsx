@@ -58,10 +58,10 @@ export function AppShell({
       <aside className={`sidebar ${drawerOpen ? "open" : ""}`} aria-label="Workspace sidebar">
         <div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <LogoMark />
+            <LogoMark onDark />
             <button
               type="button"
-              className="btn btn-sm mobile-only"
+              className="btn btn-sm btn-rail mobile-only"
               onClick={() => setDrawerOpen(false)}
               aria-label="Close navigation menu"
             >
@@ -105,7 +105,7 @@ export function AppShell({
 
         <div
           style={{
-            borderTop: "1px solid var(--border-hairline)",
+            borderTop: "1px solid var(--rail-border)",
             paddingTop: "1rem",
             display: "flex",
             flexDirection: "column",
@@ -120,6 +120,7 @@ export function AppShell({
                   style={{
                     fontWeight: 600,
                     fontSize: "0.875rem",
+                    color: "var(--rail-text)",
                     whiteSpace: "nowrap",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
@@ -141,7 +142,7 @@ export function AppShell({
             </div>
           )}
 
-          <button type="button" className="btn btn-sm" onClick={handleLogout} style={{ width: "100%" }}>
+          <button type="button" className="btn btn-sm btn-rail" onClick={handleLogout} style={{ width: "100%" }}>
             Sign out
           </button>
         </div>

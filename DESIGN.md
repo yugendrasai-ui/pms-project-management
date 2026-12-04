@@ -7,9 +7,9 @@
 - **Identity Motif**: Structural `1px` hairline frames, sharp architectural radii (`4px` controls, `6px` cards/panels, never all-pill), tabular numerals, and explicit monospaced PBAC policy tags (`task:update`, `task:delete`) that make authorization state transparent in the interface.
 
 ## Design Read & Dials
-Reading this as: Project & task management web application for engineering teams, in a light-first architectural draftsheet style (with a full charcoal-slate dark mode toggle), dial **ENERGY 2 / RHYTHM 2 / MOTION 1**.
+Reading this as: Project & task management web application for engineering teams, in a light-first architectural studio style (deep Prussian Navy navigation rail + warm paper canvas + semantic priority color coding, with a full charcoal-slate dark mode toggle), dial **ENERGY 3 / RHYTHM 2 / MOTION 1**.
 
-- **ENERGY 2 (Balanced)**: Confident typographic hierarchy, clear focal element per view, warm stone surfaces with one deliberate vermilion accent.
+- **ENERGY 3 (Bold & Expressive Studio)**: Deep Prussian Navy navigation & auth anchor (`#162A45`), crisp paper surfaces, vibrant semantic color coding for priorities (Red High, Amber Medium, Blue Low) and statuses (Slate Todo, Amber In Progress, Emerald Completed).
 - **RHYTHM 2 (Consistent with purposeful breaks)**: Persistent left workspace rail + varied main content blocks (compact KPI strip, asymmetric project index / board columns, structured detail inspector).
 - **MOTION 1 (Restrained)**: Instant hover/focus feedback, clean drag-and-drop transitions, subtle state changes; all non-essential motion disabled under `prefers-reduced-motion: reduce`.
 
@@ -24,7 +24,10 @@ Reading this as: Project & task management web application for engineering teams
 - **Core Color 1 (Structural)**: `#1E3A5F` (Prussian Navy: active navigation, primary structural headers)
 - **Core Color 2 (Completion / Pass)**: `#265C42` (Deep Sage: `Completed` status, passing PBAC checks)
 - **Deliberate Accent (Action / High Priority)**: `#C84B31` (Signal Vermilion: primary CTAs, `High` priority marker, active focus accents; white `#FFFDF9` text on `#C84B31` meets WCAG AA 4.7:1+)
-- **In-Progress Semantic Tone**: `#92530E` text on `#FBF0DF` surface (WCAG AA compliant)
+- **High Priority**: `#B91C1C` text on `#FEE2E2` surface (WCAG AA compliant Red)
+- **Medium Priority**: `#9A3412` text on `#FFEDD5` surface (WCAG AA compliant Amber/Orange)
+- **Low Priority**: `#1D4ED8` text on `#DBEAFE` surface (WCAG AA compliant Blue)
+- **In-Progress Semantic Tone**: `#92400E` text on `#FEF3C7` surface (WCAG AA compliant)
 
 ### Dark Mode (Supported via Working Toggle: Charcoal Slate)
 - **Canvas Background**: `#13161A`

@@ -33,6 +33,18 @@ function priorityClass(priority: TaskPriority): string {
   return "tag tag-low";
 }
 
+function cardPriorityClass(priority: TaskPriority): string {
+  if (priority === "High") return "prio-high";
+  if (priority === "Medium") return "prio-medium";
+  return "prio-low";
+}
+
+function columnClass(status: TaskStatus): string {
+  if (status === "In Progress") return "col-progress";
+  if (status === "Completed") return "col-completed";
+  return "";
+}
+
 export function ProjectDetailPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
@@ -470,7 +482,7 @@ export function ProjectDetailPage() {
               return (
                 <section
                   key={colStatus}
-                  className={`kanban-col ${dragOverCol === colStatus ? "drag-over" : ""}`}
+                  className={`kanban-col ${columnClass(colStatus)} ${dragOverCol === colStatus ? "drag-over" : ""}`}
                   aria-label={`${colStatus} column`}
                   onDragOver={(e) => {
                     e.preventDefault();
@@ -498,7 +510,7 @@ export function ProjectDetailPage() {
                     return (
                       <article
                         key={task.id}
-                        className="kanban-card"
+                        className={`kanban-card ${cardPriorityClass(task.priority)}`}
                         draggable={canUpdate}
                         onDragStart={() => setDraggedTaskId(task.id)}
                         onDragEnd={() => {
@@ -510,7 +522,10 @@ export function ProjectDetailPage() {
                           <span className="mono" style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
                             {task.task_key}
                           </span>
-                          <span className={priorityClass(task.priority)}>{task.priority}</span>
+                          <span className={priorityClass(task.priority)}>
+                            <span className="tag-dot" />
+                            {task.priority}
+                          </span>
                         </div>
 
                         <Link
@@ -595,7 +610,10 @@ export function ProjectDetailPage() {
                           </select>
                         </td>
                         <td>
-                          <span className={priorityClass(task.priority)}>{task.priority}</span>
+                          <span className={priorityClass(task.priority)}>
+                            <span className="tag-dot" />
+                            {task.priority}
+                          </span>
                         </td>
                         <td>{task.assignee_name || "Unassigned"}</td>
                         <td className="tabular">{task.due_date || "Not set"}</td>

@@ -36,10 +36,10 @@ export function LoginPage() {
     <div className="auth-layout">
       <aside className="auth-aside">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <LogoMark />
+          <LogoMark onDark />
           <button
             type="button"
-            className="btn btn-sm"
+            className="btn btn-sm btn-rail"
             onClick={toggleTheme}
             aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
           >
@@ -47,26 +47,50 @@ export function LoginPage() {
           </button>
         </div>
 
-        <div style={{ maxWidth: "44ch" }}>
-          <div className="mono" style={{ fontSize: "0.75rem", color: "var(--core-navy)", marginBottom: "0.75rem" }}>
-            PROJECT &amp; TASK LEDGER
+        <div style={{ maxWidth: "46ch", display: "flex", flexDirection: "column", gap: "1.15rem" }}>
+          <div>
+            <div className="mono" style={{ fontSize: "0.75rem", color: "#93C5FD", marginBottom: "0.6rem" }}>
+              PROJECT &amp; TASK WORKSPACE
+            </div>
+            <h1>Structured project delivery governed by explicit policy.</h1>
+            <p className="field-hint" style={{ marginTop: "0.75rem", fontSize: "0.95rem" }}>
+              Docket separates authorization from business logic using centralized Policy-Based Access Control (PBAC) rules evaluated against project membership, task ownership, and completion criteria.
+            </p>
           </div>
-          <h1>Structured project delivery governed by explicit policy.</h1>
-          <p className="field-hint" style={{ marginTop: "0.9rem", fontSize: "0.95rem" }}>
-            Docket separates authorization from business logic using centralized Policy-Based Access Control (PBAC) rules evaluated against project membership, task ownership, and completion criteria.
-          </p>
+
+          <div className="auth-preview-card">
+            <div style={{ fontSize: "0.78rem", fontWeight: 600, color: "#E2E8F0" }}>
+              Task Priority &amp; Status System
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+              <span className="tag tag-high">
+                <span className="tag-dot" /> High Priority
+              </span>
+              <span className="tag tag-medium">
+                <span className="tag-dot" /> Medium Priority
+              </span>
+              <span className="tag tag-low">
+                <span className="tag-dot" /> Low Priority
+              </span>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+              <span className="tag tag-todo">Todo</span>
+              <span className="tag tag-progress">In Progress</span>
+              <span className="tag tag-completed">Completed</span>
+            </div>
+          </div>
 
           <dl
             style={{
-              marginTop: "1.75rem",
+              margin: 0,
               display: "grid",
-              gap: "0.75rem",
-              borderTop: "1px solid var(--border-hairline)",
-              paddingTop: "1.25rem",
+              gap: "0.65rem",
+              borderTop: "1px solid var(--rail-border)",
+              paddingTop: "1rem",
             }}
           >
             <div>
-              <dt style={{ fontWeight: 600, fontSize: "0.875rem" }}>
+              <dt style={{ fontWeight: 600, fontSize: "0.875rem", color: "#FFFFFF" }}>
                 <span className="mono">authorize(user, action, resource)</span>
               </dt>
               <dd className="field-hint" style={{ margin: "0.15rem 0 0" }}>
@@ -74,7 +98,9 @@ export function LoginPage() {
               </dd>
             </div>
             <div>
-              <dt style={{ fontWeight: 600, fontSize: "0.875rem" }}>JWT + Rotating Refresh Tokens</dt>
+              <dt style={{ fontWeight: 600, fontSize: "0.875rem", color: "#FFFFFF" }}>
+                JWT + Rotating Refresh Tokens
+              </dt>
               <dd className="field-hint" style={{ margin: "0.15rem 0 0" }}>
                 Immediate token revocation on sign out and automatic session renewal.
               </dd>

@@ -143,7 +143,24 @@ export function TaskDetailPage() {
       <div className="dashboard-grid">
         <section className="panel" aria-label="Task specification form">
           <div className="panel-header">
-            <h2>Task Specification</h2>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", flexWrap: "wrap" }}>
+              <h2>Task Specification</h2>
+              <span
+                className={`tag ${
+                  priority === "High" ? "tag-high" : priority === "Medium" ? "tag-medium" : "tag-low"
+                }`}
+              >
+                <span className="tag-dot" />
+                {priority}
+              </span>
+              <span
+                className={`tag ${
+                  status === "Completed" ? "tag-completed" : status === "In Progress" ? "tag-progress" : "tag-todo"
+                }`}
+              >
+                {status}
+              </span>
+            </div>
             <span className="mono field-hint">PBAC-TASK-03 / 05</span>
           </div>
 

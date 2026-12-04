@@ -135,12 +135,14 @@ export function ProjectsPage() {
               >
                 <div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
-                    <span className="mono tag" style={{ background: "var(--core-navy-soft)", color: "var(--core-navy)" }}>
+                    <span className="mono tag tag-low">
                       {project.key}
                     </span>
                     <div style={{ display: "flex", gap: "0.35rem" }}>
                       {isOwner && <span className="tag tag-completed">Owner</span>}
-                      <span className="tag">{project.status}</span>
+                      <span className={`tag ${project.status === "Active" ? "tag-progress" : "tag-todo"}`}>
+                        {project.status}
+                      </span>
                     </div>
                   </div>
 
@@ -152,6 +154,21 @@ export function ProjectsPage() {
                   <p className="field-hint" style={{ marginTop: "0.35rem" }}>
                     {project.description || "No project description provided."}
                   </p>
+
+                  <div style={{ marginTop: "0.85rem" }}>
+                    <div className="progress-track">
+                      <div
+                        className="progress-fill-done"
+                        style={{
+                          width: `${
+                            project.task_count > 0
+                              ? Math.round((project.completed_task_count / project.task_count) * 100)
+                              : 0
+                          }%`,
+                        }}
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div

@@ -51,10 +51,10 @@ export function RegisterPage() {
     <div className="auth-layout">
       <aside className="auth-aside">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <LogoMark />
+          <LogoMark onDark />
           <button
             type="button"
-            className="btn btn-sm"
+            className="btn btn-sm btn-rail"
             onClick={toggleTheme}
             aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
           >
@@ -62,14 +62,34 @@ export function RegisterPage() {
           </button>
         </div>
 
-        <div style={{ maxWidth: "44ch" }}>
-          <div className="mono" style={{ fontSize: "0.75rem", color: "var(--core-navy)", marginBottom: "0.75rem" }}>
-            ACCOUNT PROVISIONING
+        <div style={{ maxWidth: "44ch", display: "flex", flexDirection: "column", gap: "1.1rem" }}>
+          <div>
+            <div className="mono" style={{ fontSize: "0.75rem", color: "#93C5FD", marginBottom: "0.6rem" }}>
+              ACCOUNT PROVISIONING
+            </div>
+            <h1>Create your engineering workspace account.</h1>
+            <p className="field-hint" style={{ marginTop: "0.75rem", fontSize: "0.95rem" }}>
+              Once registered, you can create projects, invite teammates by email, manage tasks in color-coded Kanban or paginated table views, and inspect every active PBAC rule.
+            </p>
           </div>
-          <h1>Create your engineering workspace account.</h1>
-          <p className="field-hint" style={{ marginTop: "0.9rem", fontSize: "0.95rem" }}>
-            Once registered, you can create projects, invite teammates by email, manage tasks in list or board views, and inspect every active PBAC rule.
-          </p>
+
+          <div className="auth-preview-card">
+            <div style={{ fontSize: "0.78rem", fontWeight: 600, color: "#E2E8F0" }}>
+              Visual Priority &amp; Completion Tracking
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+              <span className="tag tag-high">
+                <span className="tag-dot" /> High
+              </span>
+              <span className="tag tag-medium">
+                <span className="tag-dot" /> Medium
+              </span>
+              <span className="tag tag-low">
+                <span className="tag-dot" /> Low
+              </span>
+              <span className="tag tag-completed">Completed</span>
+            </div>
+          </div>
         </div>
 
         <div className="field-hint">Docket Full-Stack Workspace</div>

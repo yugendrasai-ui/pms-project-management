@@ -1,68 +1,126 @@
 :root,
 [data-theme="light"] {
-  --bg-canvas: #f5f2eb;
-  --bg-surface: #fffdf9;
-  --bg-rail: #ede8dc;
-  --bg-muted: #e5dfd1;
-  --border-hairline: #d7cfc0;
-  --border-strong: #b9ae9a;
+  --bg-canvas: #f4f3ef;
+  --bg-surface: #ffffff;
+  --bg-rail: #162a45;
+  --bg-rail-hover: #213b5e;
+  --bg-rail-active: #27466f;
+  --rail-text: #f8fafc;
+  --rail-muted: #cbd5e1;
+  --rail-border: #2a466b;
 
-  --text-primary: #17191c;
-  --text-secondary: #4d535b;
-  --text-tertiary: #61676f;
+  --bg-subtle: #f1efe9;
+  --bg-muted: #e6e2d8;
+  --border-hairline: #dcd7cb;
+  --border-strong: #beb6a6;
+
+  --text-primary: #14171f;
+  --text-secondary: #475569;
+  --text-tertiary: #64748b;
 
   --core-navy: #1e3a5f;
-  --core-navy-soft: #e6edf5;
-  --core-sage: #265c42;
-  --core-sage-soft: #e5f1eb;
+  --core-navy-soft: #e0ecfa;
+  --core-sage: #166534;
+  --core-sage-soft: #dcfce7;
 
   --accent: #c84b31;
-  --accent-hover: #ad3d26;
-  --accent-ink: #fffdf9;
-  --accent-soft: #fbece8;
+  --accent-hover: #b23b22;
+  --accent-ink: #ffffff;
+  --accent-soft: #fee2e2;
 
-  --warn-text: #8a4b08;
-  --warn-bg: #fbf0df;
-  --danger-text: #a5281b;
-  --danger-bg: #fbe9e7;
+  /* Priority semantic colors (Red = High, Orange = Medium, Blue = Low) */
+  --prio-high-text: #b91c1c;
+  --prio-high-bg: #fee2e2;
+  --prio-high-border: #fca5a5;
 
-  --shadow-offset: 2px 2px 0px #d7cfc0;
-  --shadow-modal: 0 18px 40px rgba(23, 25, 28, 0.14);
+  --prio-med-text: #9a3412;
+  --prio-med-bg: #ffedd5;
+  --prio-med-border: #fdba74;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
+  --prio-low-text: #1d4ed8;
+  --prio-low-bg: #dbeafe;
+  --prio-low-border: #93c5fd;
+
+  /* Status semantic colors */
+  --status-todo-text: #334155;
+  --status-todo-bg: #e2e8f0;
+  --status-progress-text: #92400e;
+  --status-progress-bg: #fef3c7;
+  --status-done-text: #166534;
+  --status-done-bg: #dcfce7;
+
+  --warn-text: #92400e;
+  --warn-bg: #fef3c7;
+  --danger-text: #b91c1c;
+  --danger-bg: #fee2e2;
+
+  --shadow-card: 0 2px 6px rgba(20, 23, 31, 0.06), 0 1px 2px rgba(20, 23, 31, 0.04);
+  --shadow-offset: 0 4px 12px rgba(20, 23, 31, 0.08);
+  --shadow-modal: 0 20px 44px rgba(15, 23, 42, 0.22);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
 }
 
 [data-theme="dark"] {
-  --bg-canvas: #13161a;
-  --bg-surface: #1b1f25;
-  --bg-rail: #171a1f;
-  --bg-muted: #242932;
-  --border-hairline: #2e343e;
-  --border-strong: #434b59;
+  --bg-canvas: #0f131a;
+  --bg-surface: #171d26;
+  --bg-rail: #0b0f16;
+  --bg-rail-hover: #182130;
+  --bg-rail-active: #1f2b3d;
+  --rail-text: #f1f5f9;
+  --rail-muted: #94a3b8;
+  --rail-border: #232d3d;
 
-  --text-primary: #f0eee9;
-  --text-secondary: #b1b8c2;
-  --text-tertiary: #8e96a2;
+  --bg-subtle: #1e2531;
+  --bg-muted: #262f3e;
+  --border-hairline: #2a3444;
+  --border-strong: #3d4b61;
 
-  --core-navy: #7aa7dc;
-  --core-navy-soft: #1d2b3b;
-  --core-sage: #5db386;
-  --core-sage-soft: #1a3026;
+  --text-primary: #f1f5f9;
+  --text-secondary: #b6c2d2;
+  --text-tertiary: #8d9ab0;
 
-  --accent: #c84b31;
-  --accent-hover: #d85a3f;
-  --accent-ink: #fffdf9;
-  --accent-soft: #3a201b;
+  --core-navy: #7db0eb;
+  --core-navy-soft: #1b2c44;
+  --core-sage: #6ee7b7;
+  --core-sage-soft: #123325;
 
-  --warn-text: #f0b566;
-  --warn-bg: #332615;
-  --danger-text: #f38b7f;
-  --danger-bg: #3a1d1a;
+  --accent: #d95338;
+  --accent-hover: #e4664d;
+  --accent-ink: #ffffff;
+  --accent-soft: #3f1d1b;
 
-  --shadow-offset: 2px 2px 0px #0b0d10;
-  --shadow-modal: 0 20px 44px rgba(0, 0, 0, 0.5);
+  /* Priority semantic colors */
+  --prio-high-text: #fca5a5;
+  --prio-high-bg: #451a1a;
+  --prio-high-border: #7f1d1d;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
+  --prio-med-text: #fdba74;
+  --prio-med-bg: #432310;
+  --prio-med-border: #7c2d12;
+
+  --prio-low-text: #93c5fd;
+  --prio-low-bg: #172b4d;
+  --prio-low-border: #1e40af;
+
+  /* Status semantic colors */
+  --status-todo-text: #cbd5e1;
+  --status-todo-bg: #273140;
+  --status-progress-text: #fcd34d;
+  --status-progress-bg: #3b2b10;
+  --status-done-text: #86efac;
+  --status-done-bg: #143322;
+
+  --warn-text: #fcd34d;
+  --warn-bg: #3b2b10;
+  --danger-text: #fca5a5;
+  --danger-bg: #451a1a;
+
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-offset: 0 6px 16px rgba(0, 0, 0, 0.36);
+  --shadow-modal: 0 22px 48px rgba(0, 0, 0, 0.6);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
 }
