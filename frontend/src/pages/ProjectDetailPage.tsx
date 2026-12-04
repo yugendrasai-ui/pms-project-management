@@ -19,6 +19,14 @@ import type {
 } from "../api/types";
 import { AppShell } from "../components/AppShell";
 import { Avatar } from "../components/Avatar";
+import {
+  IconBoard,
+  IconCalendar,
+  IconGrip,
+  IconList,
+  IconPlus,
+  IconSearch,
+} from "../components/Icons";
 import { PolicyBadge } from "../components/PolicyBadge";
 import { ProjectModal } from "../components/ProjectModal";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
@@ -235,7 +243,8 @@ export function ProjectDetailPage() {
         <>
           {canCreateTask && (
             <button type="button" className="btn btn-primary" onClick={() => setTaskModalOpen(true)}>
-              New task
+              <IconPlus />
+              <span>New task</span>
             </button>
           )}
           <button
@@ -364,18 +373,22 @@ export function ProjectDetailPage() {
               <label htmlFor="task-search" className="skip-link">
                 Search tasks
               </label>
-              <input
-                id="task-search"
-                type="search"
-                className="input"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-                placeholder="Search tasks by title, description, or key..."
-                style={{ flex: "1 1 220px" }}
-              />
+              <div className="search-field" style={{ flex: "1 1 220px" }}>
+                <span className="search-field-icon">
+                  <IconSearch />
+                </span>
+                <input
+                  id="task-search"
+                  type="search"
+                  className="input"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="Search tasks by title, description, or key..."
+                />
+              </div>
 
               <label htmlFor="task-filter-status" className="skip-link">
                 Filter by status
@@ -424,7 +437,8 @@ export function ProjectDetailPage() {
                 className={`btn btn-sm ${viewMode === "board" ? "btn-secondary" : ""}`}
                 onClick={() => setViewMode("board")}
               >
-                Board view
+                <IconBoard />
+                <span>Board view</span>
               </button>
               <button
                 type="button"
@@ -436,7 +450,8 @@ export function ProjectDetailPage() {
                   setViewMode("table");
                 }}
               >
-                Paginated list
+                <IconList />
+                <span>Paginated list</span>
               </button>
             </div>
         </section>
@@ -518,7 +533,17 @@ export function ProjectDetailPage() {
                         }}
                       >
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.4rem" }}>
-                          <span className="mono" style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+                          <span
+                            className="mono"
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "0.3rem",
+                              fontSize: "0.75rem",
+                              color: "var(--text-secondary)",
+                            }}
+                          >
+                            {canUpdate && <IconGrip size={13} />}
                             {task.task_key}
                           </span>
                           <span className={priorityClass(task.priority)}>
@@ -534,6 +559,16 @@ export function ProjectDetailPage() {
                           {task.title}
                         </Link>
 
+                        {task.due_date && (
+                          <div
+                            className="field-hint tabular"
+                            style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", fontSize: "0.78rem" }}
+                          >
+                            <IconCalendar size={13} />
+                            <span>Due {task.due_date}</span>
+                          </div>
+                        )}
+
                         <div className="kanban-card-footer">
                           <div className="field-hint" style={{ display: "flex", alignItems: "center", gap: "0.45rem", minWidth: 0 }}>
                             {task.assignee_name ? (
@@ -541,7 +576,6 @@ export function ProjectDetailPage() {
                             ) : null}
                             <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                               {task.assignee_name || "Unassigned"}
-                              {task.due_date ? ` · ${task.due_date}` : ""}
                             </span>
                           </div>
 

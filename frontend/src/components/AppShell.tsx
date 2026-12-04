@@ -3,6 +3,15 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { Avatar } from "./Avatar";
+import {
+  IconDashboard,
+  IconFolder,
+  IconLogout,
+  IconMenu,
+  IconMoon,
+  IconShield,
+  IconSun,
+} from "./Icons";
 import { LogoMark } from "./LogoMark";
 
 export function AppShell({
@@ -75,9 +84,9 @@ export function AppShell({
               className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
               onClick={() => setDrawerOpen(false)}
             >
-              <span>Dashboard</span>
-              <span className="mono" style={{ fontSize: "0.75rem", color: "var(--text-tertiary)" }}>
-                01
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "0.6rem" }}>
+                <IconDashboard />
+                <span>Dashboard</span>
               </span>
             </NavLink>
             <NavLink
@@ -85,9 +94,9 @@ export function AppShell({
               className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
               onClick={() => setDrawerOpen(false)}
             >
-              <span>Projects</span>
-              <span className="mono" style={{ fontSize: "0.75rem", color: "var(--text-tertiary)" }}>
-                02
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "0.6rem" }}>
+                <IconFolder />
+                <span>Projects</span>
               </span>
             </NavLink>
             <NavLink
@@ -95,9 +104,9 @@ export function AppShell({
               className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
               onClick={() => setDrawerOpen(false)}
             >
-              <span>PBAC Policies</span>
-              <span className="mono" style={{ fontSize: "0.75rem", color: "var(--text-tertiary)" }}>
-                03
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "0.6rem" }}>
+                <IconShield />
+                <span>PBAC Policies</span>
               </span>
             </NavLink>
           </nav>
@@ -143,7 +152,8 @@ export function AppShell({
           )}
 
           <button type="button" className="btn btn-sm btn-rail" onClick={handleLogout} style={{ width: "100%" }}>
-            Sign out
+            <IconLogout />
+            <span>Sign out</span>
           </button>
         </div>
       </aside>
@@ -158,7 +168,8 @@ export function AppShell({
               aria-label="Open navigation menu"
               aria-expanded={drawerOpen}
             >
-              Menu
+              <IconMenu />
+              <span>Menu</span>
             </button>
             <div style={{ minWidth: 0 }}>
               <div className="mono" style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
@@ -174,7 +185,8 @@ export function AppShell({
               onClick={toggleTheme}
               aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
             >
-              {theme === "light" ? "Dark slate" : "Light paper"}
+              {theme === "light" ? <IconMoon /> : <IconSun />}
+              <span>{theme === "light" ? "Dark slate" : "Light paper"}</span>
             </button>
           </div>
         </header>

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { IconMoon, IconShield, IconSun } from "../components/Icons";
 import { LogoMark } from "../components/LogoMark";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
@@ -43,7 +44,8 @@ export function LoginPage() {
             onClick={toggleTheme}
             aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
           >
-            {theme === "light" ? "Dark slate" : "Light paper"}
+            {theme === "light" ? <IconMoon /> : <IconSun />}
+            <span>{theme === "light" ? "Dark slate" : "Light paper"}</span>
           </button>
         </div>
 
@@ -59,8 +61,9 @@ export function LoginPage() {
           </div>
 
           <div className="auth-preview-card">
-            <div style={{ fontSize: "0.78rem", fontWeight: 600, color: "#E2E8F0" }}>
-              Task Priority &amp; Status System
+            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.8rem", fontWeight: 600, color: "#E2E8F0" }}>
+              <IconShield size={15} />
+              <span>Task Priority &amp; Status System</span>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
               <span className="tag tag-high">

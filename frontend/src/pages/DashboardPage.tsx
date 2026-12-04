@@ -4,6 +4,14 @@ import { fetchDashboard } from "../api/dashboard";
 import { createProject } from "../api/projects";
 import type { DashboardSummary, ProjectStatus } from "../api/types";
 import { AppShell } from "../components/AppShell";
+import {
+  IconActivity,
+  IconCheckCircle,
+  IconChecklist,
+  IconClock,
+  IconFolder,
+  IconPlus,
+} from "../components/Icons";
 import { ProjectModal } from "../components/ProjectModal";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { useToast } from "../context/ToastContext";
@@ -65,7 +73,8 @@ export function DashboardPage() {
       subtitle="Live project counts, pending tasks, and recent activity across your memberships."
       actions={
         <button type="button" className="btn btn-primary" onClick={() => setModalOpen(true)}>
-          New project
+          <IconPlus />
+          <span>New project</span>
         </button>
       }
     >
@@ -76,29 +85,54 @@ export function DashboardPage() {
         <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
           <section aria-label="Workspace statistics" className="kpi-strip">
             <div className="kpi-cell">
-              <span className="kpi-label">Total Projects</span>
+              <div className="kpi-head">
+                <span className="kpi-label">Total Projects</span>
+                <span className="kpi-icon">
+                  <IconFolder />
+                </span>
+              </div>
               <span className="kpi-value tabular">{data.total_projects}</span>
             </div>
             <div className="kpi-cell kpi-blue">
-              <span className="kpi-label">Active Projects</span>
+              <div className="kpi-head">
+                <span className="kpi-label">Active Projects</span>
+                <span className="kpi-icon">
+                  <IconActivity />
+                </span>
+              </div>
               <span className="kpi-value tabular" style={{ color: "var(--prio-low-text)" }}>
                 {data.active_projects}
               </span>
             </div>
             <div className="kpi-cell kpi-amber">
-              <span className="kpi-label">Total Tasks</span>
+              <div className="kpi-head">
+                <span className="kpi-label">Total Tasks</span>
+                <span className="kpi-icon">
+                  <IconChecklist />
+                </span>
+              </div>
               <span className="kpi-value tabular" style={{ color: "var(--prio-med-text)" }}>
                 {data.total_tasks}
               </span>
             </div>
             <div className="kpi-cell kpi-green">
-              <span className="kpi-label">Completed Tasks</span>
+              <div className="kpi-head">
+                <span className="kpi-label">Completed Tasks</span>
+                <span className="kpi-icon">
+                  <IconCheckCircle />
+                </span>
+              </div>
               <span className="kpi-value tabular" style={{ color: "var(--status-done-text)" }}>
                 {data.completed_tasks}
               </span>
             </div>
             <div className="kpi-cell kpi-red">
-              <span className="kpi-label">Pending Tasks</span>
+              <div className="kpi-head">
+                <span className="kpi-label">Pending Tasks</span>
+                <span className="kpi-icon">
+                  <IconClock />
+                </span>
+              </div>
               <span className="kpi-value tabular" style={{ color: "var(--prio-high-text)" }}>
                 {data.pending_tasks}
               </span>

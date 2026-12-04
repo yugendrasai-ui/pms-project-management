@@ -1,4 +1,5 @@
 import type { PolicyDecision } from "../api/types";
+import { IconCheck, IconLock } from "./Icons";
 
 export function PolicyBadge({ decision }: { decision?: PolicyDecision }) {
   if (!decision) return null;
@@ -7,17 +8,18 @@ export function PolicyBadge({ decision }: { decision?: PolicyDecision }) {
       style={{
         display: "inline-flex",
         alignItems: "center",
-        gap: "0.45rem",
-        padding: "0.28rem 0.55rem",
-        borderRadius: "4px",
+        gap: "0.4rem",
+        padding: "0.3rem 0.6rem",
+        borderRadius: "6px",
         border: "1px solid var(--border-hairline)",
-        backgroundColor: decision.allowed ? "var(--core-sage-soft)" : "var(--bg-rail)",
-        color: decision.allowed ? "var(--core-sage)" : "var(--text-secondary)",
+        backgroundColor: decision.allowed ? "var(--status-done-bg)" : "var(--bg-subtle)",
+        color: decision.allowed ? "var(--status-done-text)" : "var(--text-secondary)",
         fontSize: "0.75rem",
       }}
       title={decision.reason}
     >
-      <span className="mono" style={{ fontWeight: 500 }}>
+      {decision.allowed ? <IconCheck size={13} /> : <IconLock size={13} />}
+      <span className="mono" style={{ fontWeight: 600 }}>
         {decision.rule_id}
       </span>
       <span>{decision.allowed ? "Allowed" : "Restricted"}</span>

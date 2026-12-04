@@ -4,6 +4,7 @@ import { createProject, fetchProjects } from "../api/projects";
 import type { Project, ProjectStatus } from "../api/types";
 import { AppShell } from "../components/AppShell";
 import { Avatar } from "../components/Avatar";
+import { IconFolder, IconPlus, IconSearch } from "../components/Icons";
 import { ProjectModal } from "../components/ProjectModal";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { useAuth } from "../context/AuthContext";
@@ -61,7 +62,8 @@ export function ProjectsPage() {
       subtitle="Visible projects are filtered by PBAC-PROJ-01 (membership required)."
       actions={
         <button type="button" className="btn btn-primary" onClick={() => setModalOpen(true)}>
-          New project
+          <IconPlus />
+          <span>New project</span>
         </button>
       }
     >
@@ -72,15 +74,19 @@ export function ProjectsPage() {
         <label htmlFor="project-search" className="skip-link">
           Search projects
         </label>
-        <input
-          id="project-search"
-          type="search"
-          className="input"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search projects by name, key, or description..."
-          style={{ flex: "1 1 260px" }}
-        />
+        <div className="search-field" style={{ flex: "1 1 260px" }}>
+          <span className="search-field-icon">
+            <IconSearch />
+          </span>
+          <input
+            id="project-search"
+            type="search"
+            className="input"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search projects by name, key, or description..."
+          />
+        </div>
         <button type="submit" className="btn">
           Search
         </button>
@@ -124,18 +130,18 @@ export function ProjectsPage() {
             return (
               <article
                 key={project.id}
-                className="panel"
+                className="panel project-card"
                 style={{
                   display: "flex",
                   flexDirection: "column",
                   justifyContent: "space-between",
                   gap: "1rem",
-                  boxShadow: "var(--shadow-offset)",
                 }}
               >
                 <div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
-                    <span className="mono tag tag-low">
+                    <span className="mono tag tag-low" style={{ gap: "0.35rem" }}>
+                      <IconFolder size={13} />
                       {project.key}
                     </span>
                     <div style={{ display: "flex", gap: "0.35rem" }}>
