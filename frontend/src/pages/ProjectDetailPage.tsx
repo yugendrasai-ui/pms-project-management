@@ -221,7 +221,7 @@ export function ProjectDetailPage() {
 
   if (loading && !project) {
     return (
-      <AppShell title="Project Details">
+      <AppShell title="Project Details" sectionLabel="Projects" backFallback="/projects">
         <LoadingState label="Loading project workspace..." />
       </AppShell>
     );
@@ -229,7 +229,7 @@ export function ProjectDetailPage() {
 
   if (error && !project) {
     return (
-      <AppShell title="Project Details">
+      <AppShell title="Project Details" sectionLabel="Projects" backFallback="/projects">
         <ErrorState message={error} onRetry={loadAll} />
       </AppShell>
     );
@@ -249,6 +249,7 @@ export function ProjectDetailPage() {
       title={`${project.key}: ${project.name}`}
       subtitle={project.description || "No description provided for this project."}
       sectionLabel={`Projects / ${project.key}`}
+      backFallback="/projects"
       actions={
         <>
           {canCreateTask && (

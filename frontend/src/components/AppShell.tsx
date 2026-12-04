@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { Avatar } from "./Avatar";
 import {
+  IconArrowLeft,
   IconDashboard,
   IconFolder,
   IconLogout,
@@ -18,18 +19,21 @@ export function AppShell({
   title,
   subtitle,
   sectionLabel = "Overview",
+  backFallback = "/dashboard",
   actions,
   children,
 }: {
   title: string;
   subtitle?: string;
   sectionLabel?: string;
+  backFallback?: string;
   actions?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
@@ -45,6 +49,22 @@ export function AppShell({
   const handleLogout = async () => {
     await logout();
     navigate("/login");
+  };
+
+  const canHistoryBack =
+    typeof window !== "undefined" &&
+    typeof window.history.state?.idx === "number" &&
+    window.history.state.idx > 0;
+
+  const isAtDashboardRoot = location.pathname === "/dashboard" && !canHistoryBack;
+
+  const handleBack = () => {
+    if (isAtDashboardRoot) return;
+    if (canHistoryBack) {
+      navigate(-1);
+    } else {
+      navigate(backFallback);
+    }
   };
 
   return (
@@ -177,6 +197,17 @@ export function AppShell({
             >
               <IconMenu />
               <span>Menu</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={handleBack}
+              disabled={isAtDashboardRoot}
+              title={isAtDashboardRoot ? "Already at workspace home" : "Go back"}
+              aria-label="Go back"
+            >
+              <IconArrowLeft />
+              <span>Back</span>
             </button>
             <div className="breadcrumb" aria-label="Breadcrumb">
               <span>PMS</span>

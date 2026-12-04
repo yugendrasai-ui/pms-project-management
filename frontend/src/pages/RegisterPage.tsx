@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { IconMoon, IconShield, IconSun } from "../components/Icons";
+import { IconArrowLeft, IconMoon, IconShield, IconSun } from "../components/Icons";
 import { LogoMark } from "../components/LogoMark";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
@@ -100,6 +100,12 @@ export function RegisterPage() {
 
       <main className="auth-main">
         <div className="auth-card">
+          <div style={{ marginBottom: "0.85rem" }}>
+            <Link to="/login" className="btn btn-sm">
+              <IconArrowLeft />
+              <span>Back to sign in</span>
+            </Link>
+          </div>
           <h2 style={{ fontSize: "1.4rem" }}>Create an account</h2>
           <p className="field-hint" style={{ marginTop: "0.3rem" }}>
             All credentials are hashed with bcrypt and issued scoped JWT tokens.

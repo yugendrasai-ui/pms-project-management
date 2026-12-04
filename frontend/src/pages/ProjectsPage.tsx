@@ -61,6 +61,7 @@ export function ProjectsPage() {
       title="Projects"
       subtitle="Visible projects are filtered by PBAC-PROJ-01 (membership required)."
       sectionLabel="Projects"
+      backFallback="/dashboard"
       actions={
         <button type="button" className="btn btn-primary" onClick={() => setModalOpen(true)}>
           <IconPlus />

@@ -199,3 +199,12 @@ export function IconMenu({ size = 17 }: IconProps) {
     </svg>
   );
 }
+
+export function IconArrowLeft({ size = 15 }: IconProps) {
+  return (
+    <svg {...baseProps(size)}>
+      <path d="M15.5 10H4.5" />
+      <path d="M9.5 5 4.5 10l5 5" />
+    </svg>
+  );
+}

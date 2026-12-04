@@ -101,7 +101,7 @@ export function TaskDetailPage() {
 
   if (loading && !task) {
     return (
-      <AppShell title="Task Details" sectionLabel="Tasks">
+      <AppShell title="Task Details" sectionLabel="Tasks" backFallback="/projects">
         <LoadingState label="Loading task details..." />
       </AppShell>
     );
@@ -109,7 +109,7 @@ export function TaskDetailPage() {
 
   if (error && !task) {
     return (
-      <AppShell title="Task Details" sectionLabel="Tasks">
+      <AppShell title="Task Details" sectionLabel="Tasks" backFallback="/projects">
         <ErrorState message={error} onRetry={load} />
       </AppShell>
     );
@@ -122,6 +122,7 @@ export function TaskDetailPage() {
       title={`${task.task_key}: ${task.title}`}
       subtitle={`Project: ${task.project_name} | Created by ${task.creator_name}`}
       sectionLabel={`Tasks / ${task.task_key}`}
+      backFallback={`/projects/${task.project_id}`}
       actions={
         <>
           <Link to={`/projects/${task.project_id}`} className="btn">
