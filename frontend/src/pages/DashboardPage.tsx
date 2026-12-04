@@ -263,7 +263,7 @@ export function DashboardPage() {
               </div>
             </section>
 
-            {/* Middle Row: Donut Chart + Tasks Table */}
+            {/* Middle Row: Donut Chart + 6-Bar Overview Chart */}
             <div className="dashboard-mid-grid">
               <section className="panel" aria-label="Task status distribution">
                 <div className="panel-header">
@@ -273,94 +273,102 @@ export function DashboardPage() {
                 <TaskStatusDonut todo={todoCount} inProgress={inProgressCount} completed={completedCount} />
               </section>
 
-              <section className="panel" aria-label="Recent tasks">
+              <section className="panel" aria-label="Tasks overview chart">
                 <div className="panel-header">
-                  <h2>Tasks</h2>
-                  <Link to="/projects" className="field-hint" style={{ fontWeight: 600 }}>
-                    Open projects
-                  </Link>
+                  <h2>Tasks Overview</h2>
+                  <span className="field-hint tabular">{data.total_tasks} total tasks</span>
                 </div>
 
-                {data.upcoming_tasks.length === 0 ? (
-                  <EmptyState
-                    title="No tasks yet"
-                    description="Create a project and add tasks to inspect status and priority breakdown here."
-                  />
-                ) : (
-                  <div className="table-wrap">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>Task</th>
-                          <th>Priority</th>
-                          <th>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.upcoming_tasks.map((task) => (
-                          <tr key={task.id}>
-                            <td>
-                              <Link to={`/tasks/${task.id}`} style={{ fontWeight: 600, color: "var(--text-primary)", display: "block" }}>
-                                <span className="mono" style={{ fontSize: "0.75rem", color: "var(--text-tertiary)", marginRight: "0.4rem" }}>
-                                  {task.task_key}
-                                </span>
-                                {task.title}
-                              </Link>
-                              <div className="field-hint" style={{ marginTop: "0.2rem", display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-                                {task.assignee_name ? (
-                                  <>
-                                    <Avatar name={task.assignee_name} size={18} />
-                                    <span>{task.assignee_name}</span>
-                                  </>
-                                ) : (
-                                  <span>Unassigned</span>
-                                )}
-                              </div>
-                            </td>
-                            <td>
-                              <span className={priorityClass(task.priority)}>
-                                <span className="tag-dot" />
-                                {task.priority}
-                              </span>
-                            </td>
-                            <td>
-                              <span className={statusClass(task.status)}>{task.status}</span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                <div className="bar-chart" role="img" aria-label="Task counts by status and priority">
+                  {barItems.map((bar) => {
+                    const pct = bar.count === 0 ? 6 : Math.max(12, Math.round((bar.count / maxBar) * 100));
+                    return (
+                      <div key={bar.label} className="bar-col">
+                        <span className="bar-count tabular">{bar.count}</span>
+                        <div
+                          className="bar-rect"
+                          style={{
+                            height: `${pct}%`,
+                            backgroundColor: bar.color,
+                            opacity: bar.count === 0 ? 0.2 : 0.92,
+                          }}
+                        />
+                        <span className="bar-label">{bar.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
               </section>
             </div>
 
-            {/* Bottom Row: Tasks Overview Bar Chart + Accessible Projects */}
-            <section className="panel" aria-label="Tasks overview chart">
+            {/* Full-width Recent Tasks Table */}
+            <section className="panel" aria-label="Recent tasks">
               <div className="panel-header">
-                <h2>Tasks Overview (Status &amp; Priority)</h2>
-                <span className="field-hint tabular">{data.total_tasks} total tasks</span>
+                <h2>Tasks</h2>
+                <Link to="/projects" className="field-hint" style={{ fontWeight: 600 }}>
+                  Open projects
+                </Link>
               </div>
 
-              <div className="bar-chart" role="img" aria-label="Task counts by status and priority">
-                {barItems.map((bar) => {
-                  const pct = bar.count === 0 ? 6 : Math.max(12, Math.round((bar.count / maxBar) * 100));
-                  return (
-                    <div key={bar.label} className="bar-col">
-                      <span className="bar-count tabular">{bar.count}</span>
-                      <div
-                        className="bar-rect"
-                        style={{
-                          height: `${pct}%`,
-                          backgroundColor: bar.color,
-                          opacity: bar.count === 0 ? 0.2 : 0.92,
-                        }}
-                      />
-                      <span className="bar-label">{bar.label}</span>
-                    </div>
-                  );
-                })}
-              </div>
+              {data.upcoming_tasks.length === 0 ? (
+                <EmptyState
+                  title="No tasks yet"
+                  description="Create a project and add tasks to inspect status and priority breakdown here."
+                />
+              ) : (
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Task</th>
+                        <th>Assigned to</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.upcoming_tasks.map((task) => (
+                        <tr key={task.id}>
+                          <td>
+                            <Link
+                              to={`/tasks/${task.id}`}
+                              style={{
+                                fontWeight: 600,
+                                color: "var(--text-primary)",
+                                display: "inline-flex",
+                                alignItems: "baseline",
+                                gap: "0.45rem",
+                              }}
+                            >
+                              <span className="task-key-inline">{task.task_key}</span>
+                              <span>{task.title}</span>
+                            </Link>
+                          </td>
+                          <td style={{ whiteSpace: "nowrap" }}>
+                            {task.assignee_name ? (
+                              <span style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem" }}>
+                                <Avatar name={task.assignee_name} size={22} />
+                                <span>{task.assignee_name}</span>
+                              </span>
+                            ) : (
+                              <span className="field-hint">Unassigned</span>
+                            )}
+                          </td>
+                          <td>
+                            <span className={priorityClass(task.priority)}>
+                              <span className="tag-dot" />
+                              {task.priority}
+                            </span>
+                          </td>
+                          <td>
+                            <span className={statusClass(task.status)}>{task.status}</span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </section>
 
             <section className="panel" aria-label="Accessible projects">

@@ -61,6 +61,14 @@ a:hover {
   font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+.task-key-inline {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.78rem;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
 }
@@ -558,10 +566,16 @@ textarea:disabled,
 
 .dashboard-mid-grid {
   display: grid;
-  grid-template-columns: 295px minmax(0, 1fr);
+  grid-template-columns: 300px minmax(0, 1fr);
   gap: 1.15rem;
   align-items: stretch;
   min-width: 0;
+}
+
+@media (max-width: 1260px) {
+  .dashboard-mid-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .dashboard-right-rail {
@@ -608,6 +622,10 @@ table.data-table {
   padding: 0.72rem 0.9rem;
   border-bottom: 1px solid var(--border-hairline);
   vertical-align: middle;
+}
+
+.data-table td.mono {
+  white-space: nowrap;
 }
 
 .data-table th {
