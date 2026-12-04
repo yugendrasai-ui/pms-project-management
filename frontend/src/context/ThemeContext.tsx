@@ -12,13 +12,18 @@ const THEME_KEY = "docket_theme";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<ThemeMode>(() => {
-    const saved = localStorage.getItem(THEME_KEY);
+    const saved =
+      typeof window !== "undefined" && typeof window.localStorage?.getItem === "function"
+        ? window.localStorage.getItem(THEME_KEY)
+        : null;
     return saved === "dark" ? "dark" : "light";
   });
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem(THEME_KEY, theme);
+    if (typeof window !== "undefined" && typeof window.localStorage?.setItem === "function") {
+      window.localStorage.setItem(THEME_KEY, theme);
+    }
   }, [theme]);
 
   const toggleTheme = () => setTheme((prev) => (prev === "light" ? "dark" : "light"));

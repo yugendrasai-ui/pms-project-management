@@ -27,12 +27,6 @@ import { useToast } from "../context/ToastContext";
 
 const STATUSES: TaskStatus[] = ["Todo", "In Progress", "Completed"];
 
-function statusClass(status: TaskStatus): string {
-  if (status === "Completed") return "tag tag-completed";
-  if (status === "In Progress") return "tag tag-progress";
-  return "tag tag-todo";
-}
-
 function priorityClass(priority: TaskPriority): string {
   if (priority === "High") return "tag tag-high";
   if (priority === "Medium") return "tag tag-medium";

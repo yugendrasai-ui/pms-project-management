@@ -37,7 +37,12 @@ export function LoginPage() {
       <aside className="auth-aside">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <LogoMark />
-          <button type="button" className="btn btn-sm" onClick={toggleTheme}>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={toggleTheme}
+            aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+          >
             {theme === "light" ? "Dark slate" : "Light paper"}
           </button>
         </div>

@@ -2,7 +2,7 @@
 name = "docket-backend"
 version = "1.0.0"
 description = "Docket Project Management Platform Backend (FastAPI + PBAC)"
-requires-python = ">=3.11"
+requires-python = ">=3.10"
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

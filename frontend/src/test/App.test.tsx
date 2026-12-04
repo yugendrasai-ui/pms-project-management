@@ -1,11 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PolicyBadge } from "../components/PolicyBadge";
+import { ProjectModal } from "../components/ProjectModal";
 import { AuthProvider } from "../context/AuthContext";
 import { ThemeProvider } from "../context/ThemeContext";
 import { ToastProvider } from "../context/ToastContext";
 import { LoginPage } from "../pages/LoginPage";
+import { RegisterPage } from "../pages/RegisterPage";
 
 function renderWithProviders(ui: React.ReactElement) {
   return render(
@@ -29,6 +31,32 @@ describe("Docket frontend core", () => {
     const themeBtn = screen.getByRole("button", { name: /switch to dark theme/i });
     fireEvent.click(themeBtn);
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+  });
+
+  it("validates password mismatch on registration", () => {
+    renderWithProviders(<RegisterPage />);
+
+    fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: "Alex Rivera" } });
+    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: "alex@docket.dev" } });
+    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: "StrongPass123!" } });
+    fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: "DifferentPass123!" } });
+
+    fireEvent.click(screen.getByRole("button", { name: /create free account/i }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/passwords do not match/i);
+  });
+
+  it("validates project modal key and closes on Escape", () => {
+    const onClose = vi.fn();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<ProjectModal open={true} mode="create" onClose={onClose} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText(/project key/i), { target: { value: "A" } });
+    fireEvent.change(screen.getByLabelText(/project name/i), { target: { value: "Valid Name" } });
+    fireEvent.click(screen.getByRole("button", { name: /create project/i }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/2 to 10 letters or numbers/i);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("renders PBAC policy decision badges accurately", () => {

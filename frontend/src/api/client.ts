@@ -17,27 +17,40 @@ export class ApiClientError extends Error {
   }
 }
 
+function storageAvailable(): Storage | null {
+  if (typeof window !== "undefined" && typeof window.localStorage?.getItem === "function") {
+    return window.localStorage;
+  }
+  return null;
+}
+
 export function getStoredTokens(): { accessToken: string | null; refreshToken: string | null } {
+  const store = storageAvailable();
   return {
-    accessToken: localStorage.getItem(STORAGE_ACCESS),
-    refreshToken: localStorage.getItem(STORAGE_REFRESH),
+    accessToken: store ? store.getItem(STORAGE_ACCESS) : null,
+    refreshToken: store ? store.getItem(STORAGE_REFRESH) : null,
   };
 }
 
 export function saveSession(accessToken: string, refreshToken: string, userJson: string): void {
-  localStorage.setItem(STORAGE_ACCESS, accessToken);
-  localStorage.setItem(STORAGE_REFRESH, refreshToken);
-  localStorage.setItem(STORAGE_USER, userJson);
+  const store = storageAvailable();
+  if (!store) return;
+  store.setItem(STORAGE_ACCESS, accessToken);
+  store.setItem(STORAGE_REFRESH, refreshToken);
+  store.setItem(STORAGE_USER, userJson);
 }
 
 export function clearSession(): void {
-  localStorage.removeItem(STORAGE_ACCESS);
-  localStorage.removeItem(STORAGE_REFRESH);
-  localStorage.removeItem(STORAGE_USER);
+  const store = storageAvailable();
+  if (!store) return;
+  store.removeItem(STORAGE_ACCESS);
+  store.removeItem(STORAGE_REFRESH);
+  store.removeItem(STORAGE_USER);
 }
 
 export function getStoredUserJson(): string | null {
-  return localStorage.getItem(STORAGE_USER);
+  const store = storageAvailable();
+  return store ? store.getItem(STORAGE_USER) : null;
 }
 
 let refreshPromise: Promise<string | null> | null = null;
