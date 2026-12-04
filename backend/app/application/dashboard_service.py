@@ -1,0 +1,60 @@
+from dataclasses import dataclass
+from typing import List
+
+from app.authorization.pbac import PBACEngine
+from app.domain.entities import ActivityEntity, ProjectEntity, ProjectStatus, TaskEntity, TaskStatus, UserEntity
+from app.domain.repositories import ActivityRepository, ProjectRepository, TaskRepository
+
+
+@dataclass(frozen=True)
+class DashboardStats:
+    total_projects: int
+    active_projects: int
+    total_tasks: int
+    completed_tasks: int
+    pending_tasks: int
+    recent_projects: List[ProjectEntity]
+    upcoming_tasks: List[TaskEntity]
+    recent_activity: List[ActivityEntity]
+
+
+class DashboardService:
+    def __init__(
+        self,
+        project_repo: ProjectRepository,
+        task_repo: TaskRepository,
+        activity_repo: ActivityRepository,
+        pbac: PBACEngine,
+    ) -> None:
+        self.project_repo = project_repo
+        self.task_repo = task_repo
+        self.activity_repo = activity_repo
+        self.pbac = pbac
+
+    def get_summary(self, user: UserEntity) -> DashboardStats:
+        projects = [
+            p
+            for p in self.project_repo.list_for_user(user.id)
+            if self.pbac.evaluate(user, "project:view", p).allowed
+        ]
+        all_tasks = self.task_repo.list_for_user_projects(user_id=user.id, page=1, page_size=200).items
+
+        total_projects = len(projects)
+        active_projects = sum(1 for p in projects if p.status == ProjectStatus.ACTIVE)
+        total_tasks = len(all_tasks)
+        completed_tasks = sum(1 for t in all_tasks if t.status == TaskStatus.COMPLETED)
+        pending_tasks = total_tasks - completed_tasks
+
+        pending_list = [t for t in all_tasks if t.status != TaskStatus.COMPLETED][:6]
+        activity = self.activity_repo.list_for_user_projects(user.id, limit=12)
+
+        return DashboardStats(
+            total_projects=total_projects,
+            active_projects=active_projects,
+            total_tasks=total_tasks,
+            completed_tasks=completed_tasks,
+            pending_tasks=pending_tasks,
+            recent_projects=projects[:6],
+            upcoming_tasks=pending_list,
+            recent_activity=activity,
+        )

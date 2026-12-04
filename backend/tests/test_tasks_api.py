@@ -1,0 +1,136 @@
+from tests.conftest import auth_headers, register_user
+
+
+def test_task_lifecycle_pbac_search_filter_and_pagination(client):
+    owner = register_user(client, "owner@docket.dev", "Owner User")
+    creator = register_user(client, "creator@docket.dev", "Creator User")
+    assignee = register_user(client, "assignee@docket.dev", "Assignee User")
+    outsider = register_user(client, "outsider@docket.dev", "Outsider User")
+
+    proj_resp = client.post(
+        "/api/v1/projects",
+        headers=auth_headers(owner["access_token"]),
+        json={"key": "API", "name": "API Gateway", "description": "Gateway tasks"},
+    )
+    pid = proj_resp.json()["data"]["id"]
+
+    # Add creator & assignee
+    client.post(f"/api/v1/projects/{pid}/members", headers=auth_headers(owner["access_token"]), json={"email": "creator@docket.dev"})
+    client.post(f"/api/v1/projects/{pid}/members", headers=auth_headers(owner["access_token"]), json={"email": "assignee@docket.dev"})
+
+    # Outsider cannot create task (PBAC-TASK-02)
+    outsider_create = client.post(
+        f"/api/v1/projects/{pid}/tasks",
+        headers=auth_headers(outsider["access_token"]),
+        json={"title": "Sneaky task"},
+    )
+    assert outsider_create.status_code == 403
+
+    # Creator creates task without assignee or due date
+    t1_resp = client.post(
+        f"/api/v1/projects/{pid}/tasks",
+        headers=auth_headers(creator["access_token"]),
+        json={
+            "title": "Configure rate limiter",
+            "description": "Add token bucket per tenant",
+            "priority": "High",
+            "status": "Todo",
+        },
+    )
+    assert t1_resp.status_code == 201
+    t1_id = t1_resp.json()["data"]["id"]
+    assert t1_resp.json()["data"]["task_key"] == "API-1"
+
+    # Cannot mark Completed without assignee and due_date (PBAC-TASK-05)
+    incomplete_complete = client.patch(
+        f"/api/v1/tasks/{t1_id}",
+        headers=auth_headers(creator["access_token"]),
+        json={"status": "Completed"},
+    )
+    assert incomplete_complete.status_code == 403
+    assert incomplete_complete.json()["error"]["details"]["rule_id"] == "PBAC-TASK-05"
+
+    # Owner cannot update task they neither created nor are assigned to (PBAC-TASK-03)
+    owner_update = client.patch(
+        f"/api/v1/tasks/{t1_id}",
+        headers=auth_headers(owner["access_token"]),
+        json={"title": "Override title"},
+    )
+    assert owner_update.status_code == 403
+
+    # Creator assigns to assignee, sets due_date, moves to In Progress
+    assign_resp = client.patch(
+        f"/api/v1/tasks/{t1_id}",
+        headers=auth_headers(creator["access_token"]),
+        json={
+            "assignee_id": assignee["user"]["id"],
+            "due_date": "2026-12-28",
+            "status": "In Progress",
+        },
+    )
+    assert assign_resp.status_code == 200
+
+    # Owner CANNOT delete task when status is In Progress (PBAC-TASK-04)
+    owner_del_in_progress = client.delete(f"/api/v1/tasks/{t1_id}", headers=auth_headers(owner["access_token"]))
+    assert owner_del_in_progress.status_code == 403
+
+    # Assignee CAN mark task Completed now that assignee + required info exist
+    complete_resp = client.patch(
+        f"/api/v1/tasks/{t1_id}",
+        headers=auth_headers(assignee["access_token"]),
+        json={"status": "Completed"},
+    )
+    assert complete_resp.status_code == 200
+    assert complete_resp.json()["data"]["status"] == "Completed"
+
+    # Create two more Todo tasks to test search, filter, pagination, and Todo deletion
+    t2_resp = client.post(
+        f"/api/v1/projects/{pid}/tasks",
+        headers=auth_headers(owner["access_token"]),
+        json={"title": "Write OpenAPI docs", "description": "Document v1 endpoints", "priority": "Low"},
+    )
+    t2_id = t2_resp.json()["data"]["id"]
+
+    client.post(
+        f"/api/v1/projects/{pid}/tasks",
+        headers=auth_headers(owner["access_token"]),
+        json={"title": "Audit JWT middleware", "description": "Check expiry handling", "priority": "High"},
+    )
+
+    # Search
+    search_resp = client.get(f"/api/v1/projects/{pid}/tasks?search=OpenAPI", headers=auth_headers(owner["access_token"]))
+    assert search_resp.status_code == 200
+    assert search_resp.json()["data"]["total"] == 1
+
+    # Filter by priority & status
+    filter_resp = client.get(
+        f"/api/v1/projects/{pid}/tasks?status=Todo&priority=High",
+        headers=auth_headers(owner["access_token"]),
+    )
+    assert filter_resp.status_code == 200
+    assert filter_resp.json()["data"]["total"] == 1
+
+    # Pagination
+    page2 = client.get(
+        f"/api/v1/projects/{pid}/tasks?page=2&page_size=2",
+        headers=auth_headers(owner["access_token"]),
+    )
+    assert page2.status_code == 200
+    assert page2.json()["data"]["total"] == 3
+    assert page2.json()["data"]["total_pages"] == 2
+    assert len(page2.json()["data"]["items"]) == 1
+
+    # Creator cannot delete Todo task (not project owner), Owner CAN delete Todo task
+    creator_del = client.delete(f"/api/v1/tasks/{t2_id}", headers=auth_headers(creator["access_token"]))
+    assert creator_del.status_code == 403
+    owner_del = client.delete(f"/api/v1/tasks/{t2_id}", headers=auth_headers(owner["access_token"]))
+    assert owner_del.status_code == 200
+
+    # Dashboard reflects live DB totals
+    dash = client.get("/api/v1/dashboard", headers=auth_headers(owner["access_token"]))
+    assert dash.status_code == 200
+    d_data = dash.json()["data"]
+    assert d_data["total_projects"] == 1
+    assert d_data["total_tasks"] == 2
+    assert d_data["completed_tasks"] == 1
+    assert d_data["pending_tasks"] == 1
