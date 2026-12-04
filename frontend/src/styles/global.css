@@ -601,6 +601,25 @@ textarea:disabled,
   gap: 1rem;
 }
 
+.policies-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 1rem;
+  min-width: 0;
+}
+
+.policy-yaml-block {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  color: var(--text-primary);
+}
+
 .table-wrap {
   width: 100%;
   max-width: 100%;

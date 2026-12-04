@@ -2,7 +2,45 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchPolicies } from "../api/dashboard";
 import type { PolicySet } from "../api/types";
 import { AppShell } from "../components/AppShell";
+import { IconCheck, IconShield } from "../components/Icons";
 import { ErrorState, LoadingState } from "../components/StateViews";
+
+function formatYamlScalar(value: unknown): string {
+  if (value === null || value === undefined) return "null";
+  if (typeof value === "boolean" || typeof value === "number") return String(value);
+  const str = String(value);
+  if (/[:#{}[\],&*!|>'"%@`\n]/.test(str) || str.trim() !== str || str === "") {
+    return JSON.stringify(str);
+  }
+  return str;
+}
+
+function toYaml(value: unknown, indent = 0): string {
+  const pad = "  ".repeat(indent);
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => {
+        if (item !== null && typeof item === "object") {
+          const inner = toYaml(item, indent + 1);
+          const lines = inner.split("\n");
+          return `${pad}- ${lines[0].trimStart()}${lines.length > 1 ? "\n" + lines.slice(1).join("\n") : ""}`;
+        }
+        return `${pad}- ${formatYamlScalar(item)}`;
+      })
+      .join("\n");
+  }
+  if (value !== null && typeof value === "object") {
+    return Object.entries(value as Record<string, unknown>)
+      .map(([key, val]) => {
+        if (val !== null && typeof val === "object") {
+          return `${pad}${key}:\n${toYaml(val, indent + 1)}`;
+        }
+        return `${pad}${key}: ${formatYamlScalar(val)}`;
+      })
+      .join("\n");
+  }
+  return `${pad}${formatYamlScalar(value)}`;
+}
 
 export function PoliciesPage() {
   const [policySet, setPolicySet] = useState<PolicySet | null>(null);
@@ -36,63 +74,98 @@ export function PoliciesPage() {
       {!loading && error && <ErrorState message={error} onRetry={load} />}
 
       {!loading && !error && policySet && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-          <div className="panel" style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "0.75rem" }}>
-            <div>
-              <div className="mono" style={{ fontSize: "0.8rem", color: "var(--core-navy)" }}>
-                MODEL: {policySet.model.toUpperCase()} (v{policySet.version})
+        <div style={{ display: "flex", flexDirection: "column", gap: "1.15rem" }}>
+          <div
+            className="panel"
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "0.75rem",
+            }}
+          >
+            <div style={{ minWidth: 0, flex: "1 1 320px" }}>
+              <div
+                className="mono"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.45rem",
+                  fontSize: "0.8rem",
+                  color: "var(--core-navy)",
+                  fontWeight: 600,
+                }}
+              >
+                <IconShield size={15} />
+                <span>
+                  MODEL: {policySet.model.toUpperCase()} (v{policySet.version})
+                </span>
               </div>
-              <p className="field-hint" style={{ marginTop: "0.3rem" }}>
+              <p className="field-hint" style={{ marginTop: "0.35rem" }}>
                 {policySet.description}
               </p>
             </div>
-            <span className="tag tag-completed tabular">{policySet.policies.length} active rules</span>
+            <span className="tag tag-completed tabular">
+              <IconCheck size={13} />
+              {policySet.policies.length} active YAML rules
+            </span>
           </div>
 
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Rule ID</th>
-                  <th>Action</th>
-                  <th>Resource</th>
-                  <th>Policy Description</th>
-                  <th>Condition AST (YAML)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {policySet.policies.map((rule) => (
-                  <tr key={rule.id}>
-                    <td className="mono" style={{ fontWeight: 600 }}>
-                      {rule.id}
-                    </td>
-                    <td className="mono">{rule.action}</td>
-                    <td>{rule.resource_type}</td>
-                    <td>
-                      <div style={{ fontWeight: 500 }}>{rule.description}</div>
-                      <div className="field-hint" style={{ marginTop: "0.15rem" }}>
-                        Deny: {rule.deny_reason}
-                      </div>
-                    </td>
-                    <td>
-                      <pre
-                        className="mono"
-                        style={{
-                          margin: 0,
-                          fontSize: "0.75rem",
-                          background: "var(--bg-rail)",
-                          padding: "0.45rem 0.6rem",
-                          borderRadius: "4px",
-                          overflowX: "auto",
-                        }}
-                      >
-                        {JSON.stringify(rule.condition, null, 2)}
-                      </pre>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="policies-grid">
+            {policySet.policies.map((rule) => (
+              <article
+                key={rule.id}
+                className="panel-bordered"
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  gap: "0.85rem",
+                }}
+              >
+                <div style={{ display: "flex", flexDirection: "column", gap: "0.55rem" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "0.45rem",
+                    }}
+                  >
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.4rem" }}>
+                      <span className="mono tag tag-low">{rule.id}</span>
+                      <span className="mono tag">{rule.action}</span>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+                      <span className="tag">{rule.resource_type}</span>
+                      <span className="tag tag-completed">{rule.effect.toUpperCase()}</span>
+                    </div>
+                  </div>
+
+                  <div style={{ fontWeight: 600, fontSize: "0.95rem", color: "var(--text-primary)" }}>
+                    {rule.description}
+                  </div>
+                  <div className="field-hint">Deny: {rule.deny_reason}</div>
+                </div>
+
+                <div>
+                  <div
+                    className="mono"
+                    style={{
+                      fontSize: "0.72rem",
+                      color: "var(--text-tertiary)",
+                      marginBottom: "0.35rem",
+                      fontWeight: 500,
+                    }}
+                  >
+                    YAML Condition
+                  </div>
+                  <pre className="mono policy-yaml-block">{toYaml(rule.condition)}</pre>
+                </div>
+              </article>
+            ))}
           </div>
         </div>
       )}
