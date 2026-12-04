@@ -1,0 +1,150 @@
+version: "1.0"
+model: "policy-based-access-control"
+description: >
+  Centralized Policy-Based Access Control (PBAC) specification for Docket.
+  Every authorization decision evaluates subject attributes, resource attributes,
+  and operational context rather than static roles.
+
+policies:
+  - id: "PBAC-PROJ-01"
+    action: "project:view"
+    resource_type: "project"
+    effect: "allow"
+    description: "A user can only view projects of which they are a member."
+    deny_reason: "Only project members may view this project."
+    condition:
+      any:
+        - op: "eq"
+          left: "user.id"
+          right: "resource.owner_id"
+        - op: "in"
+          left: "user.id"
+          right: "resource.member_ids"
+
+  - id: "PBAC-PROJ-02"
+    action: "project:update"
+    resource_type: "project"
+    effect: "allow"
+    description: "Only the project owner may update project details."
+    deny_reason: "Only the project owner may update project details."
+    condition:
+      op: "eq"
+      left: "user.id"
+      right: "resource.owner_id"
+
+  - id: "PBAC-PROJ-03"
+    action: "project:delete"
+    resource_type: "project"
+    effect: "allow"
+    description: "Only the project owner may delete a project."
+    deny_reason: "Only the project owner may delete a project."
+    condition:
+      op: "eq"
+      left: "user.id"
+      right: "resource.owner_id"
+
+  - id: "PBAC-PROJ-04"
+    action: "project:manage_members"
+    resource_type: "project"
+    effect: "allow"
+    description: "Only the project owner may add or remove project members."
+    deny_reason: "Only the project owner may manage project members."
+    condition:
+      op: "eq"
+      left: "user.id"
+      right: "resource.owner_id"
+
+  - id: "PBAC-TASK-01"
+    action: "task:view"
+    resource_type: "task"
+    effect: "allow"
+    description: "A user can only view tasks inside projects of which they are a member."
+    deny_reason: "Only project members may view tasks in this project."
+    condition:
+      any:
+        - op: "eq"
+          left: "user.id"
+          right: "resource.project_owner_id"
+        - op: "in"
+          left: "user.id"
+          right: "resource.project_member_ids"
+
+  - id: "PBAC-TASK-02"
+    action: "task:create"
+    resource_type: "project"
+    effect: "allow"
+    description: "Only project members may create tasks in a project."
+    deny_reason: "Only project members may create tasks."
+    condition:
+      any:
+        - op: "eq"
+          left: "user.id"
+          right: "resource.owner_id"
+        - op: "in"
+          left: "user.id"
+          right: "resource.member_ids"
+
+  - id: "PBAC-TASK-03"
+    action: "task:update"
+    resource_type: "task"
+    effect: "allow"
+    description: "A task may be updated if the user created the task or is assigned to it."
+    deny_reason: "Only the task creator or current assignee may update this task."
+    condition:
+      all:
+        - any:
+            - op: "eq"
+              left: "user.id"
+              right: "resource.project_owner_id"
+            - op: "in"
+              left: "user.id"
+              right: "resource.project_member_ids"
+        - any:
+            - op: "eq"
+              left: "user.id"
+              right: "resource.created_by"
+            - op: "eq"
+              left: "user.id"
+              right: "resource.assignee_id"
+
+  - id: "PBAC-TASK-04"
+    action: "task:delete"
+    resource_type: "task"
+    effect: "allow"
+    description: "A task may only be deleted if its status is Todo and the user is the project owner."
+    deny_reason: "Only the project owner may delete a task, and only while its status is Todo."
+    condition:
+      all:
+        - op: "eq"
+          left: "user.id"
+          right: "resource.project_owner_id"
+        - op: "eq"
+          left: "resource.status"
+          right_literal: "Todo"
+
+  - id: "PBAC-TASK-05"
+    action: "task:complete"
+    resource_type: "task"
+    effect: "allow"
+    description: "A task may only be marked Completed by its creator or assignee when it has an assignee and all required task information."
+    deny_reason: "Completing a task requires update permission, an assigned member, and all required fields (title, description, priority, due date)."
+    condition:
+      all:
+        - any:
+            - op: "eq"
+              left: "user.id"
+              right: "resource.project_owner_id"
+            - op: "in"
+              left: "user.id"
+              right: "resource.project_member_ids"
+        - any:
+            - op: "eq"
+              left: "user.id"
+              right: "resource.created_by"
+            - op: "eq"
+              left: "user.id"
+              right: "resource.assignee_id"
+        - op: "truthy"
+          left: "resource.has_assignee"
+        - op: "truthy"
+          left: "resource.has_required_info"
