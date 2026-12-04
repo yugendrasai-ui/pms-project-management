@@ -33,12 +33,6 @@ function priorityClass(priority: TaskPriority): string {
   return "tag tag-low";
 }
 
-function cardPriorityClass(priority: TaskPriority): string {
-  if (priority === "High") return "prio-high";
-  if (priority === "Medium") return "prio-medium";
-  return "prio-low";
-}
-
 function columnClass(status: TaskStatus): string {
   if (status === "In Progress") return "col-progress";
   if (status === "Completed") return "col-completed";
@@ -365,17 +359,8 @@ export function ProjectDetailPage() {
         </div>
 
         {/* Task Controls */}
-        <section className="panel" aria-label="Task controls and view switcher">
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "0.75rem",
-            }}
-          >
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem", flex: "1 1 540px" }}>
+        <section className="toolbar-row" aria-label="Task controls and view switcher">
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem", flex: "1 1 540px" }}>
               <label htmlFor="task-search" className="skip-link">
                 Search tasks
               </label>
@@ -454,7 +439,6 @@ export function ProjectDetailPage() {
                 Paginated list
               </button>
             </div>
-          </div>
         </section>
 
         {/* Task Listing / Board */}
@@ -500,8 +484,23 @@ export function ProjectDetailPage() {
                     }
                   }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <h3>{colStatus}</h3>
+                  <div className="kanban-col-header">
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                      <span
+                        className="tag-dot"
+                        style={{
+                          width: "9px",
+                          height: "9px",
+                          color:
+                            colStatus === "Completed"
+                              ? "var(--status-done-text)"
+                              : colStatus === "In Progress"
+                                ? "var(--prio-med-text)"
+                                : "var(--status-todo-text)",
+                        }}
+                      />
+                      <h3>{colStatus}</h3>
+                    </div>
                     <span className="tag tabular">{colTasks.length}</span>
                   </div>
 
@@ -510,7 +509,7 @@ export function ProjectDetailPage() {
                     return (
                       <article
                         key={task.id}
-                        className={`kanban-card ${cardPriorityClass(task.priority)}`}
+                        className="kanban-card"
                         draggable={canUpdate}
                         onDragStart={() => setDraggedTaskId(task.id)}
                         onDragEnd={() => {
@@ -530,28 +529,32 @@ export function ProjectDetailPage() {
 
                         <Link
                           to={`/tasks/${task.id}`}
-                          style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.9375rem" }}
+                          style={{ fontWeight: 600, color: "var(--text-primary)", fontSize: "0.95rem", lineHeight: 1.35 }}
                         >
                           {task.title}
                         </Link>
 
-                        <div className="field-hint" style={{ display: "flex", justifyContent: "space-between" }}>
-                          <span>{task.assignee_name || "Unassigned"}</span>
-                          <span className="tabular">{task.due_date || "No due date"}</span>
-                        </div>
+                        <div className="kanban-card-footer">
+                          <div className="field-hint" style={{ display: "flex", alignItems: "center", gap: "0.45rem", minWidth: 0 }}>
+                            {task.assignee_name ? (
+                              <Avatar name={task.assignee_name} size={22} />
+                            ) : null}
+                            <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                              {task.assignee_name || "Unassigned"}
+                              {task.due_date ? ` · ${task.due_date}` : ""}
+                            </span>
+                          </div>
 
-                        <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", marginTop: "0.2rem" }}>
                           <label htmlFor={`board-status-${task.id}`} className="skip-link">
                             Status for {task.task_key}
                           </label>
                           <select
                             id={`board-status-${task.id}`}
-                            className="select"
+                            className="status-select-compact"
                             value={task.status}
                             disabled={!canUpdate}
                             title={task.permissions["task:update"]?.reason}
                             onChange={(e) => handleStatusChange(task, e.target.value as TaskStatus)}
-                            style={{ minHeight: "36px", fontSize: "0.8125rem", padding: "0.25rem 0.5rem" }}
                           >
                             <option value="Todo">Todo</option>
                             <option value="In Progress">In Progress</option>
