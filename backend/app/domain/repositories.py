@@ -27,6 +27,9 @@ class UserRepository(ABC):
     @abstractmethod
     def list_all(self, query: Optional[str] = None) -> List[UserEntity]: ...
 
+    @abstractmethod
+    def delete(self, user_id: str) -> None: ...
+
 
 class TokenRepository(ABC):
     @abstractmethod

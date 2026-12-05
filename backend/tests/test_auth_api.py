@@ -46,3 +46,21 @@ def test_register_login_refresh_and_logout_flow(client):
 def test_protected_endpoint_rejects_unauthenticated_requests(client):
     resp = client.get("/api/v1/projects")
     assert resp.status_code == 401
+
+
+def test_delete_own_account_revokes_session_and_removes_user(client):
+    reg = register_user(client, "tempuser@docket.dev", "Temp User")
+    token = reg["access_token"]
+
+    del_resp = client.delete("/api/v1/auth/me", headers=auth_headers(token))
+    assert del_resp.status_code == 200
+    assert del_resp.json()["data"]["deleted"] is True
+
+    after_me = client.get("/api/v1/auth/me", headers=auth_headers(token))
+    assert after_me.status_code == 401
+
+    login_after = client.post(
+        "/api/v1/auth/login",
+        json={"email": "tempuser@docket.dev", "password": "StrongPass123!"},
+    )
+    assert login_after.status_code == 401

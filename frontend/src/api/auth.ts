@@ -34,6 +34,12 @@ export function fetchCurrentUser(): Promise<User> {
   return apiRequest<User>("/auth/me");
 }
 
+export function deleteMyAccount(): Promise<{ deleted: boolean; user_id: string }> {
+  return apiRequest<{ deleted: boolean; user_id: string }>("/auth/me", {
+    method: "DELETE",
+  });
+}
+
 export function searchDirectoryUsers(q?: string): Promise<User[]> {
   const qs = q ? `?q=${encodeURIComponent(q)}` : "";
   return apiRequest<User[]>(`/users${qs}`);

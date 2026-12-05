@@ -87,3 +87,13 @@ def logout(
 @router.get("/me", response_model=ApiResponse[UserOut])
 def me(current_user: UserEntity = Depends(get_current_user)) -> ApiResponse[UserOut]:
     return ApiResponse(data=to_user_out(current_user))
+
+
+@router.delete("/me", response_model=ApiResponse[dict])
+def delete_me(
+    token: str = Depends(get_current_token),
+    current_user: UserEntity = Depends(get_current_user),
+    auth_service: AuthService = Depends(get_auth_service),
+) -> ApiResponse[dict]:
+    auth_service.delete_account(user=current_user, access_token=token)
+    return ApiResponse(data={"deleted": True, "user_id": current_user.id}, message="Account deleted")

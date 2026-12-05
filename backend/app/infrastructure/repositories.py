@@ -173,6 +173,48 @@ class SQLAlchemyUserRepository(UserRepository):
         rows = self.db.scalars(stmt).all()
         return [_to_user_entity(r) for r in rows]
 
+    def delete(self, user_id: str) -> None:
+        owned_project_ids = list(
+            self.db.scalars(select(ProjectModel.id).where(ProjectModel.owner_id == user_id)).all()
+        )
+        for pid in owned_project_ids:
+            proj = self.db.get(ProjectModel, pid)
+            if proj is not None:
+                self.db.delete(proj)
+        self.db.flush()
+
+        for notif in self.db.scalars(
+            select(NotificationModel).where(
+                or_(NotificationModel.user_id == user_id, NotificationModel.actor_id == user_id)
+            )
+        ).all():
+            self.db.delete(notif)
+
+        for act in self.db.scalars(select(ActivityLogModel).where(ActivityLogModel.actor_id == user_id)).all():
+            self.db.delete(act)
+
+        for link in self.db.scalars(select(TaskAssigneeModel).where(TaskAssigneeModel.user_id == user_id)).all():
+            self.db.delete(link)
+
+        for mem in self.db.scalars(
+            select(ProjectMembershipModel).where(ProjectMembershipModel.user_id == user_id)
+        ).all():
+            self.db.delete(mem)
+
+        for tok in self.db.scalars(select(RefreshTokenModel).where(RefreshTokenModel.user_id == user_id)).all():
+            self.db.delete(tok)
+
+        for assigned_task in self.db.scalars(select(TaskModel).where(TaskModel.assignee_id == user_id)).all():
+            assigned_task.assignee_id = None
+
+        for created_task in self.db.scalars(select(TaskModel).where(TaskModel.created_by == user_id)).all():
+            self.db.delete(created_task)
+
+        user_row = self.db.get(UserModel, user_id)
+        if user_row is not None:
+            self.db.delete(user_row)
+        self.db.commit()
+
 
 class SQLAlchemyTokenRepository(TokenRepository):
     def __init__(self, db: Session) -> None:

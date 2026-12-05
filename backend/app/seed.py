@@ -13,7 +13,14 @@ from app.authorization.pbac import get_pbac_engine
 from app.core.security import hash_password
 from app.domain.entities import TaskPriority, TaskStatus
 from app.infrastructure.database import Base, SessionLocal, engine
-from app.infrastructure.models import ProjectMembershipModel, ProjectModel, UserModel
+from app.infrastructure.models import (
+    NotificationModel,
+    ProjectMembershipModel,
+    ProjectModel,
+    TaskAssigneeModel,
+    TaskModel,
+    UserModel,
+)
 from app.infrastructure.repositories import (
     SQLAlchemyActivityRepository,
     SQLAlchemyNotificationRepository,
@@ -251,6 +258,54 @@ def seed_database(include_existing_users: bool = False) -> None:
                                 project_id=project.id,
                                 task_id=task.id,
                             )
+
+        # Idempotent upgrade for already-seeded databases (e.g. Render live DB):
+        # Ensure PAY-3 includes multi-assignees and seed initial assignment notifications if empty.
+        pay_proj = db.query(ProjectModel).filter(ProjectModel.key == "PAY").first()
+        priya_id = users_by_email.get("priya.nair@pms.dev")
+        karthik_id = users_by_email.get("karthik.reddy@pms.dev")
+        aarav_id = users_by_email.get("aarav.sharma@pms.dev")
+        if pay_proj and priya_id and karthik_id:
+            pay3 = (
+                db.query(TaskModel)
+                .filter(
+                    TaskModel.project_id == pay_proj.id,
+                    TaskModel.title == "Configure PostgreSQL read replica pooling",
+                )
+                .first()
+            )
+            if pay3:
+                existing_links = {
+                    row.user_id
+                    for row in db.query(TaskAssigneeModel).filter(TaskAssigneeModel.task_id == pay3.id).all()
+                }
+                for uid in (priya_id, karthik_id):
+                    if uid not in existing_links:
+                        db.add(TaskAssigneeModel(task_id=pay3.id, user_id=uid))
+                if aarav_id:
+                    pay3.created_by = aarav_id
+                db.commit()
+
+        if db.query(NotificationModel).count() == 0:
+            todo_tasks = db.query(TaskModel).filter(TaskModel.status == TaskStatus.TODO.value).all()
+            for t in todo_tasks:
+                creator = user_repo.get_by_id(t.created_by)
+                c_name = creator.full_name if creator else "Project Owner"
+                links = [
+                    r.user_id for r in db.query(TaskAssigneeModel).filter(TaskAssigneeModel.task_id == t.id).all()
+                ]
+                if not links and t.assignee_id:
+                    links = [t.assignee_id]
+                for uid in links:
+                    if uid != t.created_by:
+                        notification_repo.create(
+                            user_id=uid,
+                            actor_id=t.created_by,
+                            title=f"Assigned to {t.task_key}",
+                            message=f"{c_name} assigned you to {t.task_key}: {t.title}",
+                            project_id=t.project_id,
+                            task_id=t.id,
+                        )
 
         # Also add sample Indian teammates + tasks into any pre-existing local projects if they have < 2 members
         if include_existing_users:

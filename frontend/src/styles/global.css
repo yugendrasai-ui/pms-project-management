@@ -1052,6 +1052,26 @@ table.data-table {
   border-radius: var(--radius-sm);
 }
 
+.account-wrapper {
+  position: relative;
+}
+
+.account-trigger {
+  gap: 0.45rem;
+}
+
+.account-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.45rem);
+  width: min(260px, calc(100vw - 2rem));
+  background: var(--bg-card-white);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-modal);
+  z-index: 65;
+}
+
 .mobile-only {
   display: none;
 }
@@ -1087,7 +1107,27 @@ table.data-table {
     transform: translateX(0);
   }
 
-  .mobile-only {
+  .account-wrapper {
+  position: relative;
+}
+
+.account-trigger {
+  gap: 0.45rem;
+}
+
+.account-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.45rem);
+  width: min(260px, calc(100vw - 2rem));
+  background: var(--bg-card-white);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-modal);
+  z-index: 65;
+}
+
+.mobile-only {
     display: inline-flex;
   }
 
@@ -1117,6 +1157,10 @@ table.data-table {
     padding: 0.65rem 1rem;
   }
 
+  .account-name {
+    display: none;
+  }
+
   .breadcrumb {
     order: 3;
     flex: 1 0 100%;
@@ -1134,7 +1178,8 @@ table.data-table {
     gap: 0.45rem;
   }
 
-  .notif-popover {
+  .notif-popover,
+  .account-popover {
     position: fixed;
     left: 0.75rem;
     right: 0.75rem;

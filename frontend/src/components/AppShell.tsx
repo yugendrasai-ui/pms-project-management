@@ -45,16 +45,20 @@ export function AppShell({
   actions?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const { user, logout } = useAuth();
+  const { user, logout, deleteAccount } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { pushToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const notifWrapperRef = useRef<HTMLDivElement | null>(null);
+  const accountWrapperRef = useRef<HTMLDivElement | null>(null);
 
   const fetchNotifications = useCallback(async () => {
     if (!user) return;
@@ -113,11 +117,16 @@ export function AppShell({
       if (e.key === "Escape") {
         setDrawerOpen(false);
         setNotifOpen(false);
+        setAccountOpen(false);
+        if (!deletingAccount) setConfirmDeleteOpen(false);
       }
     };
     const onMouseDown = (e: MouseEvent) => {
       if (notifWrapperRef.current && !notifWrapperRef.current.contains(e.target as Node)) {
         setNotifOpen(false);
+      }
+      if (accountWrapperRef.current && !accountWrapperRef.current.contains(e.target as Node)) {
+        setAccountOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -126,7 +135,7 @@ export function AppShell({
       window.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("mousedown", onMouseDown);
     };
-  }, []);
+  }, [deletingAccount]);
 
   const handleOpenNotification = async (item: AppNotification) => {
     setNotifOpen(false);
@@ -164,8 +173,27 @@ export function AppShell({
   };
 
   const handleLogout = async () => {
+    setAccountOpen(false);
     await logout();
     navigate("/login");
+  };
+
+  const handleConfirmDeleteAccount = async () => {
+    setDeletingAccount(true);
+    try {
+      await deleteAccount();
+      setConfirmDeleteOpen(false);
+      pushToast({ kind: "info", title: "Account deleted", detail: "Signed out cleanly." });
+      navigate("/login");
+    } catch (err) {
+      pushToast({
+        kind: "error",
+        title: "Could not delete account",
+        detail: err instanceof Error ? err.message : "Request failed",
+      });
+    } finally {
+      setDeletingAccount(false);
+    }
   };
 
   const canHistoryBack =
@@ -412,8 +440,101 @@ export function AppShell({
               {theme === "light" ? <IconMoon /> : <IconSun />}
               <span>{theme === "light" ? "Dark mode" : "Light mode"}</span>
             </button>
+
+            {user && (
+              <div className="account-wrapper" ref={accountWrapperRef}>
+                <button
+                  type="button"
+                  className="btn btn-sm account-trigger"
+                  onClick={() => {
+                    setAccountOpen((prev) => !prev);
+                    setNotifOpen(false);
+                  }}
+                  aria-label="Account menu"
+                  aria-expanded={accountOpen}
+                  title={`Signed in as ${user.email}`}
+                >
+                  <Avatar name={user.full_name} size={22} />
+                  <span className="account-name">{user.full_name}</span>
+                </button>
+
+                {accountOpen && (
+                  <div className="account-popover" role="dialog" aria-label="Account options">
+                    <div style={{ padding: "0.75rem 0.9rem", borderBottom: "1px solid var(--border-hairline)" }}>
+                      <div style={{ fontWeight: 700, fontSize: "0.875rem" }}>{user.full_name}</div>
+                      <div className="field-hint" style={{ wordBreak: "break-all" }}>
+                        {user.email}
+                      </div>
+                    </div>
+                    <div style={{ padding: "0.65rem 0.75rem", display: "flex", flexDirection: "column", gap: "0.45rem" }}>
+                      <button type="button" className="btn btn-sm" onClick={handleLogout} style={{ width: "100%" }}>
+                        <IconLogout />
+                        <span>Sign out</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-danger"
+                        onClick={() => {
+                          setAccountOpen(false);
+                          setConfirmDeleteOpen(true);
+                        }}
+                        style={{ width: "100%" }}
+                      >
+                        Delete my account
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </header>
+
+        {confirmDeleteOpen && user && (
+          <div
+            className="modal-backdrop"
+            role="presentation"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !deletingAccount) setConfirmDeleteOpen(false);
+            }}
+          >
+            <div className="modal-panel" role="dialog" aria-modal="true" aria-labelledby="delete-account-title" style={{ maxWidth: "430px" }}>
+              <div className="panel-header">
+                <h2 id="delete-account-title">Delete account?</h2>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={deletingAccount}
+                  onClick={() => setConfirmDeleteOpen(false)}
+                >
+                  Close
+                </button>
+              </div>
+              <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)", lineHeight: 1.55 }}>
+                Permanently delete <strong style={{ color: "var(--text-primary)" }}>{user.email}</strong> and any projects
+                created under this account? This cannot be undone.
+              </p>
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.6rem", marginTop: "1.25rem" }}>
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={deletingAccount}
+                  onClick={() => setConfirmDeleteOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  disabled={deletingAccount}
+                  onClick={() => void handleConfirmDeleteAccount()}
+                >
+                  {deletingAccount ? "Deleting..." : "Yes, delete account"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <main id="main-content" className="page-content">
           <div

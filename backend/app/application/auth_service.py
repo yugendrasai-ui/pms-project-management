@@ -73,6 +73,10 @@ class AuthService:
         if raw_refresh_token:
             self.token_repo.revoke_refresh_token(hash_token(raw_refresh_token))
 
+    def delete_account(self, user: UserEntity, access_token: str) -> None:
+        self.logout(access_token=access_token, raw_refresh_token=None)
+        self.user_repo.delete(user.id)
+
     def validate_access_token(self, access_token: str) -> UserEntity:
         payload = decode_access_token(access_token)
         if self.token_repo.is_access_jti_revoked(payload["jti"]):
