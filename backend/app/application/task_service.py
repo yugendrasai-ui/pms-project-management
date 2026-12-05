@@ -2,7 +2,7 @@ from datetime import date, datetime, timezone
 from typing import Dict, List, Optional
 
 from app.authorization.pbac import PBACEngine, PolicyDecision
-from app.core.exceptions import NotFoundError, ValidationAppError
+from app.core.exceptions import AuthorizationError, NotFoundError, ValidationAppError
 from app.domain.entities import (
     ActivityEntity,
     PaginatedResult,
@@ -57,16 +57,24 @@ class TaskService:
         if not self.notification_repo:
             return
         note_suffix = f" | Remarks: {remarks}" if remarks else ""
+        is_high = task.priority == TaskPriority.HIGH
+        title = f"High Priority Assigned: {task.task_key}" if is_high else f"Assigned to {task.task_key}"
+        message = (
+            f"Urgent task from {actor.full_name}: {task.task_key} ({task.title}){note_suffix}"
+            if is_high
+            else f"{actor.full_name} assigned you to {task.task_key}: {task.title}{note_suffix}"
+        )
         for uid in recipient_ids:
             if uid == actor.id:
                 continue
             self.notification_repo.create(
                 user_id=uid,
                 actor_id=actor.id,
-                title=f"Assigned to {task.task_key}",
-                message=f"{actor.full_name} assigned you to {task.task_key}: {task.title}{note_suffix}",
+                title=title,
+                message=message,
                 project_id=task.project_id,
                 task_id=task.id,
+                priority=task.priority.value,
             )
 
     def list_project_tasks(
@@ -211,6 +219,28 @@ class TaskService:
         if task is None:
             raise NotFoundError("Task")
         self.pbac.authorize(user, "task:update", task)
+
+        if user.id != task.created_by:
+            if priority is not None and priority != task.priority:
+                raise AuthorizationError(
+                    "Only the task creator can change task priority.",
+                    rule_id="PBAC-TASK-03",
+                    action="task:update",
+                )
+            if (
+                (title is not None and title.strip() != task.title)
+                or (description is not None and description.strip() != task.description)
+                or clear_due_date
+                or (due_date is not None and due_date != task.due_date)
+                or clear_assignee
+                or (assignee_ids is not None and set(assignee_ids) != set(task.assignee_ids))
+                or (assignee_id is not None and [assignee_id] != task.assignee_ids)
+            ):
+                raise AuthorizationError(
+                    "Assigned members can only start or stop task work. Only the task creator can edit task specification details.",
+                    rule_id="PBAC-TASK-03",
+                    action="task:update",
+                )
 
         next_title = title.strip() if title is not None else task.title
         if not next_title:

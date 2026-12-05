@@ -132,6 +132,7 @@ class NotificationEntity:
     message: str
     is_read: bool
     created_at: datetime
+    priority: str = "Medium"
 
 
 @dataclass(frozen=True)

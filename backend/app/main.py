@@ -39,6 +39,9 @@ def create_app() -> FastAPI:
                 cols = {row[1] for row in conn.execute(text("PRAGMA table_info(tasks)")).fetchall()}
                 if "reassignment_remarks" not in cols:
                     conn.execute(text("ALTER TABLE tasks ADD COLUMN reassignment_remarks TEXT NOT NULL DEFAULT ''"))
+                notif_cols = {row[1] for row in conn.execute(text("PRAGMA table_info(notifications)")).fetchall()}
+                if "priority" not in notif_cols:
+                    conn.execute(text("ALTER TABLE notifications ADD COLUMN priority TEXT NOT NULL DEFAULT 'Medium'"))
                 missing_links = conn.execute(
                     text(
                         "SELECT id, assignee_id FROM tasks "

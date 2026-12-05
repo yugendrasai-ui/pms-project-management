@@ -224,6 +224,7 @@ class NotificationOut(BaseModel):
     task_id: Optional[str]
     title: str
     message: str
+    priority: str = "Medium"
     is_read: bool
     created_at: datetime
 

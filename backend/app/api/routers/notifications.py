@@ -18,6 +18,7 @@ def _to_out(item: NotificationEntity) -> NotificationOut:
         task_id=item.task_id,
         title=item.title,
         message=item.message,
+        priority=item.priority,
         is_read=item.is_read,
         created_at=item.created_at,
     )

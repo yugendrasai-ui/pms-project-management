@@ -196,6 +196,20 @@ def test_task_lifecycle_pbac_search_filter_and_pagination(client):
     # Both assignees can start the task; bystander cannot view or update it
     bystander_get = client.get(f"/api/v1/tasks/{multi_task['id']}", headers=auth_headers(bystander["access_token"]))
     assert bystander_get.status_code == 403
+    # Non-creator assignee cannot change priority or edit spec details
+    denied_prio = client.patch(
+        f"/api/v1/tasks/{multi_task['id']}",
+        headers=auth_headers(assignee2["access_token"]),
+        json={"priority": "Low"},
+    )
+    assert denied_prio.status_code == 403
+
+    # High priority assignment notification carries High priority distinction
+    a2_notif = client.get("/api/v1/notifications", headers=auth_headers(assignee2["access_token"]))
+    assert a2_notif.status_code == 200
+    assert a2_notif.json()["data"]["items"][0]["priority"] == "High"
+    assert "High Priority" in a2_notif.json()["data"]["items"][0]["title"]
+
     start_multi = client.patch(
         f"/api/v1/tasks/{multi_task['id']}",
         headers=auth_headers(assignee2["access_token"]),

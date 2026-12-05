@@ -140,6 +140,7 @@ export interface AppNotification {
   task_id: string | null;
   title: string;
   message: string;
+  priority: TaskPriority;
   is_read: boolean;
   created_at: string;
 }

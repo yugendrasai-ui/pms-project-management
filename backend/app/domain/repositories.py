@@ -177,6 +177,7 @@ class NotificationRepository(ABC):
         message: str,
         project_id: Optional[str] = None,
         task_id: Optional[str] = None,
+        priority: str = "Medium",
     ) -> NotificationEntity: ...
 
     @abstractmethod

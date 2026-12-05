@@ -8,11 +8,13 @@ import { IconPlay, IconStop } from "../components/Icons";
 import { ReassignTaskModal } from "../components/ReassignTaskModal";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { StopTaskModal } from "../components/StopTaskModal";
+import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 
 export function TaskDetailPage() {
   const { taskId } = useParams<{ taskId: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { pushToast } = useToast();
 
   const [task, setTask] = useState<Task | null>(null);
@@ -66,6 +68,7 @@ export function TaskDetailPage() {
 
   const canUpdateTask = Boolean(task?.permissions["task:update"]?.allowed);
   const canReassignTask = Boolean(task?.permissions["task:reassign"]?.allowed);
+  const isCreator = Boolean(user && task && user.id === task.created_by);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -252,6 +255,7 @@ export function TaskDetailPage() {
                 className="input"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
+                disabled={!isCreator}
                 required
               />
             </div>
@@ -265,6 +269,7 @@ export function TaskDetailPage() {
                 className="textarea"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
+                disabled={!isCreator}
               />
             </div>
 
@@ -288,19 +293,42 @@ export function TaskDetailPage() {
               </div>
 
               <div className="field">
-                <label className="field-label" htmlFor="detail-priority">
-                  Priority
-                </label>
-                <select
-                  id="detail-priority"
-                  className="select"
-                  value={priority}
-                  onChange={(e) => setPriority(e.target.value as TaskPriority)}
-                >
-                  <option value="Low">Low</option>
-                  <option value="Medium">Medium</option>
-                  <option value="High">High</option>
-                </select>
+                {isCreator ? (
+                  <>
+                    <label className="field-label" htmlFor="detail-priority">
+                      Priority
+                    </label>
+                    <select
+                      id="detail-priority"
+                      className="select"
+                      value={priority}
+                      onChange={(e) => setPriority(e.target.value as TaskPriority)}
+                    >
+                      <option value="Low">Low</option>
+                      <option value="Medium">Medium</option>
+                      <option value="High">High</option>
+                    </select>
+                  </>
+                ) : (
+                  <>
+                    <span className="field-label">Priority</span>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", minHeight: "40px" }}>
+                      <span
+                        className={`tag ${
+                          task.priority === "High"
+                            ? "tag-high"
+                            : task.priority === "Medium"
+                              ? "tag-medium"
+                              : "tag-low"
+                        }`}
+                      >
+                        <span className="tag-dot" />
+                        {task.priority}
+                      </span>
+                      <span className="field-hint">Set by task creator</span>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
 
@@ -314,6 +342,7 @@ export function TaskDetailPage() {
                 className="input"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
+                disabled={!isCreator}
               />
             </div>
 
@@ -328,6 +357,7 @@ export function TaskDetailPage() {
                       <input
                         type="checkbox"
                         checked={assigneeIds.includes(m.user_id)}
+                        disabled={!isCreator}
                         onChange={() =>
                           setAssigneeIds((prev) =>
                             prev.includes(m.user_id) ? prev.filter((id) => id !== m.user_id) : [...prev, m.user_id],
@@ -346,11 +376,17 @@ export function TaskDetailPage() {
               )}
             </div>
 
-            <div style={{ display: "flex", justifyContent: "flex-end" }}>
-              <button type="submit" className="btn btn-primary" disabled={saving}>
-                {saving ? "Saving..." : "Save changes"}
-              </button>
-            </div>
+            {isCreator ? (
+              <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                <button type="submit" className="btn btn-primary" disabled={saving}>
+                  {saving ? "Saving..." : "Save changes"}
+                </button>
+              </div>
+            ) : (
+              <p className="field-hint">
+                Assigned members control progress via Start task / Stop task above. Only the task creator ({task.creator_name}) can change priority or specification details.
+              </p>
+            )}
           </form>
         </section>
 

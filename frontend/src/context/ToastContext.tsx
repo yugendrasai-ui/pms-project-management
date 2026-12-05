@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useState } from "react";
 
 export interface ToastItem {
   id: number;
-  kind: "info" | "success" | "error";
+  kind: "info" | "success" | "error" | "urgent";
   title: string;
   detail?: string;
 }
@@ -24,7 +24,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     (toast: Omit<ToastItem, "id">) => {
       const id = Date.now() + Math.floor(Math.random() * 1000);
       setToasts((prev) => [...prev, { ...toast, id }]);
-      window.setTimeout(() => dismiss(id), 5200);
+      const duration = toast.kind === "urgent" ? 9000 : 5200;
+      window.setTimeout(() => dismiss(id), duration);
     },
     [dismiss],
   );
@@ -36,6 +37,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((item) => (
           <div key={item.id} className={`toast ${item.kind}`}>
             <div>
+              {item.kind === "urgent" && (
+                <span className="tag tag-high" style={{ marginBottom: "0.3rem", fontSize: "0.68rem" }}>
+                  <span className="tag-dot" />
+                  High Priority Alert
+                </span>
+              )}
               <div style={{ fontWeight: 600, fontSize: "0.875rem" }}>{item.title}</div>
               {item.detail && (
                 <div style={{ fontSize: "0.8125rem", color: "var(--text-secondary)", marginTop: "0.15rem" }}>

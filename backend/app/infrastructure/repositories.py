@@ -652,6 +652,7 @@ def _to_notification_entity(row: NotificationModel) -> NotificationEntity:
         message=row.message,
         is_read=row.is_read,
         created_at=_ensure_utc(row.created_at),
+        priority=row.priority or "Medium",
     )
 
 
@@ -667,12 +668,14 @@ class SQLAlchemyNotificationRepository(NotificationRepository):
         message: str,
         project_id: Optional[str] = None,
         task_id: Optional[str] = None,
+        priority: str = "Medium",
     ) -> NotificationEntity:
         row = NotificationModel(
             user_id=user_id,
             actor_id=actor_id,
             title=title,
             message=message,
+            priority=priority,
             project_id=project_id,
             task_id=task_id,
         )

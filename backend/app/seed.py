@@ -248,15 +248,25 @@ def seed_database(include_existing_users: bool = False) -> None:
                     task_id=task.id,
                 )
                 if task.status == TaskStatus.TODO and assignee_ids:
+                    is_high = task.priority == TaskPriority.HIGH
                     for uid in assignee_ids:
                         if uid != creator_id:
                             notification_repo.create(
                                 user_id=uid,
                                 actor_id=creator_id,
-                                title=f"Assigned to {task.task_key}",
-                                message=f"{creator_name} assigned you to {task.task_key}: {task.title}",
+                                title=(
+                                    f"High Priority Assigned: {task.task_key}"
+                                    if is_high
+                                    else f"Assigned to {task.task_key}"
+                                ),
+                                message=(
+                                    f"Urgent task from {creator_name}: {task.task_key} ({task.title})"
+                                    if is_high
+                                    else f"{creator_name} assigned you to {task.task_key}: {task.title}"
+                                ),
                                 project_id=project.id,
                                 task_id=task.id,
+                                priority=task.priority.value,
                             )
 
         # Idempotent upgrade for already-seeded databases (e.g. Render live DB):
@@ -296,15 +306,25 @@ def seed_database(include_existing_users: bool = False) -> None:
                 ]
                 if not links and t.assignee_id:
                     links = [t.assignee_id]
+                is_high = t.priority == TaskPriority.HIGH.value
                 for uid in links:
                     if uid != t.created_by:
                         notification_repo.create(
                             user_id=uid,
                             actor_id=t.created_by,
-                            title=f"Assigned to {t.task_key}",
-                            message=f"{c_name} assigned you to {t.task_key}: {t.title}",
+                            title=(
+                                f"High Priority Assigned: {t.task_key}"
+                                if is_high
+                                else f"Assigned to {t.task_key}"
+                            ),
+                            message=(
+                                f"Urgent task from {c_name}: {t.task_key} ({t.title})"
+                                if is_high
+                                else f"{c_name} assigned you to {t.task_key}: {t.title}"
+                            ),
                             project_id=t.project_id,
                             task_id=t.id,
+                            priority=t.priority,
                         )
 
         # Also add sample Indian teammates + tasks into any pre-existing local projects if they have < 2 members

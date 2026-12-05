@@ -924,6 +924,12 @@ table.data-table {
   border-left-color: var(--status-done-text);
 }
 
+.toast.urgent {
+  border-left-color: var(--prio-high-text);
+  background: var(--danger-bg);
+  border-color: var(--prio-high-border);
+}
+
 /* Notification bell & popover */
 .notif-wrapper {
   position: relative;
@@ -931,6 +937,12 @@ table.data-table {
 
 .notif-trigger {
   position: relative;
+}
+
+.notif-trigger-urgent {
+  border-color: var(--prio-high-border);
+  background-color: var(--danger-bg);
+  color: var(--prio-high-text);
 }
 
 .notif-badge {
@@ -946,6 +958,11 @@ table.data-table {
   font-size: 0.7rem;
   font-weight: 700;
   line-height: 1;
+}
+
+.notif-badge-urgent {
+  background-color: var(--prio-high-text);
+  color: #ffffff;
 }
 
 .notif-popover {
@@ -1006,6 +1023,14 @@ table.data-table {
   background-color: var(--accent-soft);
 }
 
+.notif-item.high-priority {
+  border-left: 3px solid var(--prio-high-text);
+}
+
+.notif-item.unread.high-priority {
+  background-color: var(--danger-bg);
+}
+
 .notif-dot {
   width: 8px;
   height: 8px;
@@ -1013,6 +1038,10 @@ table.data-table {
   background-color: var(--accent);
   margin-top: 0.38rem;
   flex-shrink: 0;
+}
+
+.notif-dot.urgent {
+  background-color: var(--prio-high-text);
 }
 
 .projects-workspace {

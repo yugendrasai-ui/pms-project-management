@@ -19,6 +19,10 @@ import {
 } from "./Icons";
 import { LogoMark } from "./LogoMark";
 
+function isHighPriorityNotification(item: AppNotification): boolean {
+  return item.priority === "High" || item.title.startsWith("High Priority");
+}
+
 function formatShortTime(iso: string): string {
   const dt = new Date(iso);
   if (Number.isNaN(dt.getTime())) return "";
@@ -80,7 +84,7 @@ export function AppShell({
       if (freshUnread.length > 0) {
         freshUnread.slice(0, 2).forEach((item) => {
           pushToast({
-            kind: "info",
+            kind: isHighPriorityNotification(item) ? "urgent" : "info",
             title: item.title,
             detail: item.message,
           });
@@ -364,23 +368,33 @@ export function AppShell({
 
           <div className="topbar-actions">
             <div className="notif-wrapper" ref={notifWrapperRef}>
-              <button
-                type="button"
-                className="btn btn-sm notif-trigger"
-                onClick={() => {
-                  const next = !notifOpen;
-                  setNotifOpen(next);
-                  if (next) void fetchNotifications();
-                }}
-                aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}
-                aria-expanded={notifOpen}
-                title="Notifications"
-              >
-                <IconBell size={15} />
-                {unreadCount > 0 && (
-                  <span className="notif-badge">{unreadCount > 9 ? "9+" : unreadCount}</span>
-                )}
-              </button>
+              {(() => {
+                const hasUrgentUnread = notifications.some(
+                  (item) => !item.is_read && isHighPriorityNotification(item),
+                );
+                return (
+                  <button
+                    type="button"
+                    className={`btn btn-sm notif-trigger ${hasUrgentUnread ? "notif-trigger-urgent" : ""}`}
+                    onClick={() => {
+                      const next = !notifOpen;
+                      setNotifOpen(next);
+                      setAccountOpen(false);
+                      if (next) void fetchNotifications();
+                    }}
+                    aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}
+                    aria-expanded={notifOpen}
+                    title="Notifications"
+                  >
+                    <IconBell size={15} />
+                    {unreadCount > 0 && (
+                      <span className={`notif-badge ${hasUrgentUnread ? "notif-badge-urgent" : ""}`}>
+                        {unreadCount > 9 ? "9+" : unreadCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })()}
 
               {notifOpen && (
                 <div className="notif-popover" role="dialog" aria-label="Notifications">
@@ -404,27 +418,39 @@ export function AppShell({
                     </div>
                   ) : (
                     <div className="notif-list">
-                      {notifications.map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          className={`notif-item ${item.is_read ? "" : "unread"}`}
-                          onClick={() => void handleOpenNotification(item)}
-                        >
-                          {!item.is_read && <span className="notif-dot" aria-hidden="true" />}
-                          <div style={{ minWidth: 0, flex: 1 }}>
-                            <div style={{ fontWeight: item.is_read ? 600 : 700, fontSize: "0.82rem" }}>
-                              {item.title}
+                      {notifications.map((item) => {
+                        const urgent = isHighPriorityNotification(item);
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            className={`notif-item ${item.is_read ? "" : "unread"} ${urgent ? "high-priority" : ""}`}
+                            onClick={() => void handleOpenNotification(item)}
+                          >
+                            {!item.is_read && (
+                              <span className={`notif-dot ${urgent ? "urgent" : ""}`} aria-hidden="true" />
+                            )}
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap" }}>
+                                <span style={{ fontWeight: item.is_read ? 600 : 700, fontSize: "0.82rem" }}>
+                                  {item.title}
+                                </span>
+                                {urgent && (
+                                  <span className="tag tag-high" style={{ fontSize: "0.65rem", padding: "0.08rem 0.42rem" }}>
+                                    High Priority
+                                  </span>
+                                )}
+                              </div>
+                              <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", marginTop: "0.15rem" }}>
+                                {item.message}
+                              </div>
+                              <div style={{ fontSize: "0.72rem", color: "var(--text-tertiary)", marginTop: "0.25rem" }}>
+                                {formatShortTime(item.created_at)}
+                              </div>
                             </div>
-                            <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", marginTop: "0.15rem" }}>
-                              {item.message}
-                            </div>
-                            <div style={{ fontSize: "0.72rem", color: "var(--text-tertiary)", marginTop: "0.25rem" }}>
-                              {formatShortTime(item.created_at)}
-                            </div>
-                          </div>
-                        </button>
-                      ))}
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
