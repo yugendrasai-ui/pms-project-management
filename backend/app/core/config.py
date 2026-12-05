@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     cors_origin_regex: Optional[str] = None
     pbac_policy_path: str = str(BASE_DIR / "config" / "policies.yaml")
     seed_demo_data: bool = False
+    static_dir: Optional[str] = None
 
     @field_validator("database_url", mode="before")
     @classmethod

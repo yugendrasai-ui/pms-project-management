@@ -1,12 +1,14 @@
 from contextlib import asynccontextmanager
 import logging
+from pathlib import Path
 import time
 import uuid
 
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.routers import auth, dashboard, health, policies, projects, tasks, users
 from app.api.schemas import ErrorDetail, ErrorResponse
@@ -126,6 +128,23 @@ def create_app() -> FastAPI:
     app.include_router(dashboard.router, prefix=api_prefix)
     app.include_router(policies.router, prefix=api_prefix)
     app.include_router(users.router, prefix=api_prefix)
+
+    if settings.static_dir:
+        static_root = Path(settings.static_dir)
+        assets_dir = static_root / "assets"
+        if assets_dir.exists():
+            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+        index_file = static_root / "index.html"
+        if index_file.exists():
+            @app.get("/{full_path:path}", include_in_schema=False)
+            def serve_spa(full_path: str):
+                if full_path.startswith("api/") or full_path in {"docs", "redoc", "openapi.json"}:
+                    raise HTTPException(status_code=404, detail="Not found")
+                candidate = static_root / full_path
+                if full_path and candidate.is_file():
+                    return FileResponse(candidate)
+                return FileResponse(index_file)
 
     return app
 

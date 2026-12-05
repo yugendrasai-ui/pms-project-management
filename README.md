@@ -87,11 +87,11 @@ docker compose down
 
 ## Cloud Deployment (Render Blueprint)
 
-The repository includes [`render.yaml`](render.yaml) to deploy **PostgreSQL**, the **Dockerized FastAPI backend** (`pms-api`), and the **React static frontend** (`pms-web`) on Render's free tier:
+The repository includes [`render.yaml`](render.yaml) and [`Dockerfile.render`](Dockerfile.render) to deploy **PostgreSQL** (`pms-db`) and a unified **Dockerized FastAPI + React web service** (`pms-app`) on Render's free tier:
 
 1. Sign in to `https://dashboard.render.com` with your GitHub account.
 2. Click **New +** -> **Blueprint** and select `yugendrasai-ui/pms-project-management`.
-3. Click **Apply** to provision `pms-db`, `pms-api` (runs `alembic upgrade head` and seeds sample Indian projects on startup via `SEED_DEMO_DATA=true`), and `pms-web` (configured with SPA rewrites and `VITE_API_URL` linked to `pms-api`).
+3. Click **Apply** to provision `pms-db` and `pms-app` (runs `alembic upgrade head`, seeds sample Indian projects on startup via `SEED_DEMO_DATA=true`, and serves the React SPA alongside `/api/v1` and `/docs`).
 
 ---
 
