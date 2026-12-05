@@ -41,12 +41,18 @@ export function saveSession(accessToken: string, refreshToken: string, userJson:
   store.setItem(STORAGE_USER, userJson);
 }
 
+export const SESSION_EXPIRED_EVENT = "docket:session-expired";
+
 export function clearSession(): void {
   const store = storageAvailable();
-  if (!store) return;
-  store.removeItem(STORAGE_ACCESS);
-  store.removeItem(STORAGE_REFRESH);
-  store.removeItem(STORAGE_USER);
+  if (store) {
+    store.removeItem(STORAGE_ACCESS);
+    store.removeItem(STORAGE_REFRESH);
+    store.removeItem(STORAGE_USER);
+  }
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
+  }
 }
 
 export function getStoredUserJson(): string | null {
@@ -125,7 +131,18 @@ export async function apiRequest<T>(
         const retryJson = await retryResp.json();
         return retryJson.data as T;
       }
+      if (retryResp.status === 401) {
+        clearSession();
+      }
+    } else {
+      clearSession();
     }
+  } else if (
+    response.status === 401 &&
+    !path.startsWith("/auth/login") &&
+    !path.startsWith("/auth/register")
+  ) {
+    clearSession();
   }
 
   const payload = await response.json().catch(() => null);

@@ -73,4 +73,12 @@ describe("Docket frontend core", () => {
     expect(screen.getByText("PBAC-TASK-04")).toBeInTheDocument();
     expect(screen.getByText("Restricted")).toBeInTheDocument();
   });
+
+  it("clears stale user session when tokens are absent", () => {
+    window.localStorage.setItem("docket_user", JSON.stringify({ id: "u1", email: "a@pms.dev", full_name: "Aarav", created_at: "2026-01-01T00:00:00Z" }));
+    window.localStorage.removeItem("docket_access_token");
+    window.localStorage.removeItem("docket_refresh_token");
+    renderWithProviders(<LoginPage />);
+    expect(window.localStorage.getItem("docket_user")).toBeNull();
+  });
 });

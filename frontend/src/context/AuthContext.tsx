@@ -5,6 +5,7 @@ import {
   getStoredTokens,
   getStoredUserJson,
   saveSession,
+  SESSION_EXPIRED_EVENT,
 } from "../api/client";
 import type { User } from "../api/types";
 
@@ -31,8 +32,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    const { accessToken } = getStoredTokens();
-    if (!accessToken) {
+    const onSessionExpired = () => {
+      setUser(null);
+    };
+    const onStorageChange = (e: StorageEvent) => {
+      if (e.key === "docket_access_token" && !e.newValue) {
+        setUser(null);
+      }
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+    window.addEventListener("storage", onStorageChange);
+    return () => {
+      window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+      window.removeEventListener("storage", onStorageChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    const { accessToken, refreshToken } = getStoredTokens();
+    if (!accessToken && !refreshToken) {
+      clearSession();
+      setUser(null);
       setLoading(false);
       return;
     }
