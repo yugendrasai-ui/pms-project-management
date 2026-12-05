@@ -1,4 +1,5 @@
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api/v1";
+const API_URL = import.meta.env.VITE_API_URL?.replace(/\/+$/, "");
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || (API_URL ? `${API_URL}/api/v1` : "/api/v1");
 
 const STORAGE_ACCESS = "docket_access_token";
 const STORAGE_REFRESH = "docket_refresh_token";

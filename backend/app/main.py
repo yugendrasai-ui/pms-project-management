@@ -15,6 +15,7 @@ from app.core.config import get_settings
 from app.core.exceptions import AppError
 from app.core.logging import configure_logging
 from app.infrastructure.database import Base, engine
+from app.seed import seed_database
 
 logger = logging.getLogger("docket.api")
 
@@ -30,6 +31,11 @@ def create_app() -> FastAPI:
         get_pbac_engine()
         if settings.database_url.startswith("sqlite"):
             Base.metadata.create_all(bind=engine)
+        if settings.seed_demo_data:
+            try:
+                seed_database()
+            except Exception as exc:
+                logger.warning("Skipping demo seed on startup: %s", exc)
         yield
 
     app = FastAPI(
@@ -48,6 +54,7 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
+        allow_origin_regex=settings.cors_origin_regex,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
