@@ -117,3 +117,21 @@ export interface PolicySet {
   description: string;
   policies: PolicyRule[];
 }
+
+export interface AppNotification {
+  id: string;
+  user_id: string;
+  actor_id: string;
+  actor_name: string;
+  project_id: string | null;
+  task_id: string | null;
+  title: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface NotificationFeed {
+  items: AppNotification[];
+  unread_count: number;
+}

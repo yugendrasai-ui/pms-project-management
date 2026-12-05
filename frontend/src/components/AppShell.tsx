@@ -1,10 +1,14 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { listNotifications, markAllNotificationsRead, markNotificationRead } from "../api/notifications";
+import type { AppNotification } from "../api/types";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
+import { useToast } from "../context/ToastContext";
 import { Avatar } from "./Avatar";
 import {
   IconArrowLeft,
+  IconBell,
   IconDashboard,
   IconFolder,
   IconLogout,
@@ -14,6 +18,17 @@ import {
   IconSun,
 } from "./Icons";
 import { LogoMark } from "./LogoMark";
+
+function formatShortTime(iso: string): string {
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return "";
+  return dt.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 export function AppShell({
   title,
@@ -32,19 +47,121 @@ export function AppShell({
 }) {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { pushToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const notifWrapperRef = useRef<HTMLDivElement | null>(null);
+
+  const fetchNotifications = useCallback(async () => {
+    if (!user) return;
+    try {
+      const feed = await listNotifications();
+      setNotifications(feed.items);
+      setUnreadCount(feed.unread_count);
+
+      const storageKey = `pms_announced_notifs_${user.id}`;
+      let announced: string[] = [];
+      try {
+        const raw = window.sessionStorage.getItem(storageKey);
+        announced = raw ? (JSON.parse(raw) as string[]) : [];
+      } catch {
+        announced = [];
+      }
+      const announcedSet = new Set(announced);
+      const freshUnread = feed.items.filter((item) => !item.is_read && !announcedSet.has(item.id));
+      if (freshUnread.length > 0) {
+        freshUnread.slice(0, 2).forEach((item) => {
+          pushToast({
+            kind: "info",
+            title: item.title,
+            detail: item.message,
+          });
+        });
+        freshUnread.forEach((item) => announcedSet.add(item.id));
+        try {
+          window.sessionStorage.setItem(storageKey, JSON.stringify(Array.from(announcedSet).slice(-50)));
+        } catch {
+          // Ignore sessionStorage write errors in restricted browsing contexts.
+        }
+      }
+    } catch {
+      // Ignore transient polling failures so workspace usage is uninterrupted.
+    }
+  }, [pushToast, user]);
+
+  useEffect(() => {
+    void fetchNotifications();
+    const timer = window.setInterval(() => {
+      void fetchNotifications();
+    }, 8000);
+    const onFocus = () => {
+      void fetchNotifications();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [fetchNotifications]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setDrawerOpen(false);
+        setNotifOpen(false);
+      }
+    };
+    const onMouseDown = (e: MouseEvent) => {
+      if (notifWrapperRef.current && !notifWrapperRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onMouseDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onMouseDown);
+    };
   }, []);
+
+  const handleOpenNotification = async (item: AppNotification) => {
+    setNotifOpen(false);
+    if (!item.is_read) {
+      try {
+        await markNotificationRead(item.id);
+        setNotifications((prev) =>
+          prev.map((row) => (row.id === item.id ? { ...row, is_read: true } : row)),
+        );
+        setUnreadCount((prev) => Math.max(0, prev - 1));
+      } catch {
+        // Ignore read update failures during navigation.
+      }
+    }
+    if (item.task_id) {
+      navigate(`/tasks/${item.task_id}`);
+    } else if (item.project_id) {
+      navigate(`/projects/${item.project_id}`);
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    if (unreadCount === 0) return;
+    try {
+      await markAllNotificationsRead();
+      setNotifications((prev) => prev.map((row) => ({ ...row, is_read: true })));
+      setUnreadCount(0);
+    } catch (err) {
+      pushToast({
+        kind: "error",
+        title: "Could not mark notifications read",
+        detail: err instanceof Error ? err.message : "Request failed",
+      });
+    }
+  };
 
   const handleLogout = async () => {
     await logout();
@@ -218,6 +335,74 @@ export function AppShell({
           </div>
 
           <div className="topbar-actions">
+            <div className="notif-wrapper" ref={notifWrapperRef}>
+              <button
+                type="button"
+                className="btn btn-sm notif-trigger"
+                onClick={() => {
+                  const next = !notifOpen;
+                  setNotifOpen(next);
+                  if (next) void fetchNotifications();
+                }}
+                aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}
+                aria-expanded={notifOpen}
+                title="Notifications"
+              >
+                <IconBell size={15} />
+                {unreadCount > 0 && (
+                  <span className="notif-badge">{unreadCount > 9 ? "9+" : unreadCount}</span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="notif-popover" role="dialog" aria-label="Notifications">
+                  <div className="notif-popover-header">
+                    <span style={{ fontWeight: 700, fontSize: "0.875rem" }}>
+                      Notifications {unreadCount > 0 ? `(${unreadCount})` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-xs"
+                      onClick={() => void handleMarkAllRead()}
+                      disabled={unreadCount === 0}
+                    >
+                      Mark all read
+                    </button>
+                  </div>
+
+                  {notifications.length === 0 ? (
+                    <div style={{ padding: "1rem 0.9rem", fontSize: "0.8125rem", color: "var(--text-secondary)" }}>
+                      No notifications yet. Assignment alerts appear here when a teammate assigns a task to you.
+                    </div>
+                  ) : (
+                    <div className="notif-list">
+                      {notifications.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={`notif-item ${item.is_read ? "" : "unread"}`}
+                          onClick={() => void handleOpenNotification(item)}
+                        >
+                          {!item.is_read && <span className="notif-dot" aria-hidden="true" />}
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ fontWeight: item.is_read ? 600 : 700, fontSize: "0.82rem" }}>
+                              {item.title}
+                            </div>
+                            <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", marginTop: "0.15rem" }}>
+                              {item.message}
+                            </div>
+                            <div style={{ fontSize: "0.72rem", color: "var(--text-tertiary)", marginTop: "0.25rem" }}>
+                              {formatShortTime(item.created_at)}
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
               className="btn btn-sm"

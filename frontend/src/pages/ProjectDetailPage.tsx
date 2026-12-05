@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ApiClientError } from "../api/client";
 import {
   addProjectMember,
   deleteProject,
@@ -24,11 +23,14 @@ import {
   IconCalendar,
   IconGrip,
   IconList,
+  IconPlay,
   IconPlus,
   IconSearch,
+  IconStop,
 } from "../components/Icons";
 import { ProjectModal } from "../components/ProjectModal";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
+import { StopTaskModal } from "../components/StopTaskModal";
 import { TaskModal } from "../components/TaskModal";
 import { useToast } from "../context/ToastContext";
 
@@ -67,6 +69,8 @@ export function ProjectDetailPage() {
 
   const [editProjectOpen, setEditProjectOpen] = useState(false);
   const [taskModalOpen, setTaskModalOpen] = useState(false);
+  const [stopTarget, setStopTarget] = useState<Task | null>(null);
+  const [stopBusy, setStopBusy] = useState(false);
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [dragOverCol, setDragOverCol] = useState<TaskStatus | null>(null);
 
@@ -196,12 +200,21 @@ export function ProjectDetailPage() {
       pushToast({ kind: "success", title: `${task.task_key} moved to ${nextStatus}` });
       await loadAll();
     } catch (err) {
-      const ruleId = err instanceof ApiClientError && err.ruleId ? ` (${err.ruleId})` : "";
       pushToast({
         kind: "error",
-        title: `Policy blocked status change${ruleId}`,
+        title: "Action not allowed",
         detail: err instanceof Error ? err.message : "Could not update task status.",
       });
+    }
+  };
+
+  const handleConfirmStop = async (target: Task) => {
+    setStopBusy(true);
+    try {
+      await handleStatusChange(target, "Completed");
+      setStopTarget(null);
+    } finally {
+      setStopBusy(false);
     }
   };
 
@@ -579,7 +592,7 @@ export function ProjectDetailPage() {
                           </div>
                         )}
 
-                        <div className="kanban-card-footer">
+                        <div className="kanban-card-footer" style={{ flexWrap: "wrap" }}>
                           <div className="field-hint" style={{ display: "flex", alignItems: "center", gap: "0.45rem", minWidth: 0 }}>
                             {task.assignee_name ? (
                               <Avatar name={task.assignee_name} size={22} />
@@ -589,21 +602,49 @@ export function ProjectDetailPage() {
                             </span>
                           </div>
 
-                          <label htmlFor={`board-status-${task.id}`} className="skip-link">
-                            Status for {task.task_key}
-                          </label>
-                          <select
-                            id={`board-status-${task.id}`}
-                            className="status-select-compact"
-                            value={task.status}
-                            disabled={!canUpdate}
-                            title={task.permissions["task:update"]?.reason}
-                            onChange={(e) => handleStatusChange(task, e.target.value as TaskStatus)}
-                          >
-                            <option value="Todo">Todo</option>
-                            <option value="In Progress">In Progress</option>
-                            <option value="Completed">Completed</option>
-                          </select>
+                          <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap" }}>
+                            {task.status === "Todo" && (
+                              <button
+                                type="button"
+                                className="btn btn-xs btn-secondary"
+                                disabled={!canUpdate}
+                                title={canUpdate ? "Start working on task" : task.permissions["task:update"]?.reason}
+                                aria-label={`Start ${task.task_key}`}
+                                onClick={() => void handleStatusChange(task, "In Progress")}
+                              >
+                                <IconPlay size={11} />
+                                <span>Start</span>
+                              </button>
+                            )}
+                            {task.status === "In Progress" && (
+                              <button
+                                type="button"
+                                className="btn btn-xs btn-primary"
+                                disabled={!canUpdate}
+                                title={canUpdate ? "Stop task and mark Completed" : task.permissions["task:update"]?.reason}
+                                aria-label={`Stop ${task.task_key}`}
+                                onClick={() => setStopTarget(task)}
+                              >
+                                <IconStop size={11} />
+                                <span>Stop</span>
+                              </button>
+                            )}
+                            <label htmlFor={`board-status-${task.id}`} className="skip-link">
+                              Status for {task.task_key}
+                            </label>
+                            <select
+                              id={`board-status-${task.id}`}
+                              className="status-select-compact"
+                              value={task.status}
+                              disabled={!canUpdate}
+                              title={task.permissions["task:update"]?.reason}
+                              onChange={(e) => handleStatusChange(task, e.target.value as TaskStatus)}
+                            >
+                              <option value="Todo">Todo</option>
+                              <option value="In Progress">In Progress</option>
+                              <option value="Completed">Completed</option>
+                            </select>
+                          </div>
                         </div>
                       </article>
                     );
@@ -664,7 +705,29 @@ export function ProjectDetailPage() {
                         <td>{task.assignee_name || "Unassigned"}</td>
                         <td className="tabular">{task.due_date || "Not set"}</td>
                         <td>
-                          <div style={{ display: "flex", gap: "0.4rem" }}>
+                          <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+                            {task.status === "Todo" && (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-secondary"
+                                disabled={!canUpdate}
+                                onClick={() => void handleStatusChange(task, "In Progress")}
+                              >
+                                <IconPlay size={12} />
+                                <span>Start</span>
+                              </button>
+                            )}
+                            {task.status === "In Progress" && (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-primary"
+                                disabled={!canUpdate}
+                                onClick={() => setStopTarget(task)}
+                              >
+                                <IconStop size={12} />
+                                <span>Stop</span>
+                              </button>
+                            )}
                             <Link to={`/tasks/${task.id}`} className="btn btn-sm">
                               Inspect
                             </Link>
@@ -733,6 +796,13 @@ export function ProjectDetailPage() {
         members={project.members}
         onClose={() => setTaskModalOpen(false)}
         onSubmit={handleCreateTask}
+      />
+
+      <StopTaskModal
+        task={stopTarget}
+        busy={stopBusy}
+        onClose={() => setStopTarget(null)}
+        onConfirm={handleConfirmStop}
       />
     </AppShell>
   );

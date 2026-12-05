@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.application.auth_service import AuthService
 from app.application.dashboard_service import DashboardService
+from app.application.notification_service import NotificationService
 from app.application.project_service import ProjectService
 from app.application.task_service import TaskService
 from app.authorization.pbac import PBACEngine, get_pbac_engine
@@ -12,6 +13,7 @@ from app.domain.entities import UserEntity
 from app.infrastructure.database import get_db
 from app.infrastructure.repositories import (
     SQLAlchemyActivityRepository,
+    SQLAlchemyNotificationRepository,
     SQLAlchemyProjectRepository,
     SQLAlchemyTaskRepository,
     SQLAlchemyTokenRepository,
@@ -49,7 +51,12 @@ def get_task_service(
         project_repo=SQLAlchemyProjectRepository(db),
         activity_repo=SQLAlchemyActivityRepository(db),
         pbac=pbac,
+        notification_repo=SQLAlchemyNotificationRepository(db),
     )
+
+
+def get_notification_service(db: Session = Depends(get_db)) -> NotificationService:
+    return NotificationService(notification_repo=SQLAlchemyNotificationRepository(db))
 
 
 def get_dashboard_service(

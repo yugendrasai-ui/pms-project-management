@@ -4,6 +4,7 @@ from typing import List, Optional, Tuple
 
 from app.domain.entities import (
     ActivityEntity,
+    NotificationEntity,
     PaginatedResult,
     ProjectEntity,
     TaskEntity,
@@ -148,3 +149,28 @@ class ActivityRepository(ABC):
 
     @abstractmethod
     def list_for_task(self, task_id: str, limit: int = 30) -> List[ActivityEntity]: ...
+
+
+class NotificationRepository(ABC):
+    @abstractmethod
+    def create(
+        self,
+        user_id: str,
+        actor_id: str,
+        title: str,
+        message: str,
+        project_id: Optional[str] = None,
+        task_id: Optional[str] = None,
+    ) -> NotificationEntity: ...
+
+    @abstractmethod
+    def list_for_user(self, user_id: str, limit: int = 25) -> List[NotificationEntity]: ...
+
+    @abstractmethod
+    def count_unread(self, user_id: str) -> int: ...
+
+    @abstractmethod
+    def mark_read(self, notification_id: str, user_id: str) -> Optional[NotificationEntity]: ...
+
+    @abstractmethod
+    def mark_all_read(self, user_id: str) -> int: ...

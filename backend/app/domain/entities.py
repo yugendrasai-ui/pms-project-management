@@ -107,6 +107,20 @@ class ActivityEntity:
 
 
 @dataclass(frozen=True)
+class NotificationEntity:
+    id: str
+    user_id: str
+    actor_id: str
+    actor_name: str
+    project_id: Optional[str]
+    task_id: Optional[str]
+    title: str
+    message: str
+    is_read: bool
+    created_at: datetime
+
+
+@dataclass(frozen=True)
 class PaginatedResult(Generic[T]):
     items: List[T]
     total: int

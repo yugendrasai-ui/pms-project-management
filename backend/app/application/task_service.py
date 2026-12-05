@@ -11,7 +11,12 @@ from app.domain.entities import (
     TaskStatus,
     UserEntity,
 )
-from app.domain.repositories import ActivityRepository, ProjectRepository, TaskRepository
+from app.domain.repositories import (
+    ActivityRepository,
+    NotificationRepository,
+    ProjectRepository,
+    TaskRepository,
+)
 
 
 class TaskService:
@@ -21,11 +26,13 @@ class TaskService:
         project_repo: ProjectRepository,
         activity_repo: ActivityRepository,
         pbac: PBACEngine,
+        notification_repo: Optional[NotificationRepository] = None,
     ) -> None:
         self.task_repo = task_repo
         self.project_repo = project_repo
         self.activity_repo = activity_repo
         self.pbac = pbac
+        self.notification_repo = notification_repo
 
     def list_project_tasks(
         self,
@@ -142,6 +149,15 @@ class TaskService:
             project_id=project.id,
             task_id=task.id,
         )
+        if self.notification_repo and task.assignee_id and task.assignee_id != user.id:
+            self.notification_repo.create(
+                user_id=task.assignee_id,
+                actor_id=user.id,
+                title=f"Assigned to {task.task_key}",
+                message=f"{user.full_name} assigned you to {task.task_key}: {task.title}",
+                project_id=project.id,
+                task_id=task.id,
+            )
         return task
 
     def update_task(
@@ -213,6 +229,20 @@ class TaskService:
             project_id=updated.project_id,
             task_id=updated.id,
         )
+        if (
+            self.notification_repo
+            and updated.assignee_id
+            and updated.assignee_id != task.assignee_id
+            and updated.assignee_id != user.id
+        ):
+            self.notification_repo.create(
+                user_id=updated.assignee_id,
+                actor_id=user.id,
+                title=f"Assigned to {updated.task_key}",
+                message=f"{user.full_name} assigned you to {updated.task_key}: {updated.title}",
+                project_id=updated.project_id,
+                task_id=updated.id,
+            )
         return updated
 
     def delete_task(self, user: UserEntity, task_id: str) -> None:

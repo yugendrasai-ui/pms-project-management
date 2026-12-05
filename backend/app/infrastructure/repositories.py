@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.domain.entities import (
     ActivityEntity,
     MemberSummary,
+    NotificationEntity,
     PaginatedResult,
     ProjectEntity,
     ProjectStatus,
@@ -18,6 +19,7 @@ from app.domain.entities import (
 )
 from app.domain.repositories import (
     ActivityRepository,
+    NotificationRepository,
     ProjectRepository,
     TaskRepository,
     TokenRepository,
@@ -25,6 +27,7 @@ from app.domain.repositories import (
 )
 from app.infrastructure.models import (
     ActivityLogModel,
+    NotificationModel,
     ProjectMembershipModel,
     ProjectModel,
     RefreshTokenModel,
@@ -515,3 +518,84 @@ class SQLAlchemyActivityRepository(ActivityRepository):
             )
             for r in rows
         ]
+
+
+def _to_notification_entity(row: NotificationModel) -> NotificationEntity:
+    return NotificationEntity(
+        id=row.id,
+        user_id=row.user_id,
+        actor_id=row.actor_id,
+        actor_name=row.actor.full_name,
+        project_id=row.project_id,
+        task_id=row.task_id,
+        title=row.title,
+        message=row.message,
+        is_read=row.is_read,
+        created_at=_ensure_utc(row.created_at),
+    )
+
+
+class SQLAlchemyNotificationRepository(NotificationRepository):
+    def __init__(self, db: Session) -> None:
+        self.db = db
+
+    def create(
+        self,
+        user_id: str,
+        actor_id: str,
+        title: str,
+        message: str,
+        project_id: Optional[str] = None,
+        task_id: Optional[str] = None,
+    ) -> NotificationEntity:
+        row = NotificationModel(
+            user_id=user_id,
+            actor_id=actor_id,
+            title=title,
+            message=message,
+            project_id=project_id,
+            task_id=task_id,
+        )
+        self.db.add(row)
+        self.db.commit()
+        self.db.expire_all()
+        reloaded = self.db.get(NotificationModel, row.id)
+        return _to_notification_entity(reloaded)
+
+    def list_for_user(self, user_id: str, limit: int = 25) -> List[NotificationEntity]:
+        stmt = (
+            select(NotificationModel)
+            .where(NotificationModel.user_id == user_id)
+            .order_by(NotificationModel.created_at.desc())
+            .limit(limit)
+        )
+        rows = self.db.scalars(stmt).all()
+        return [_to_notification_entity(r) for r in rows]
+
+    def count_unread(self, user_id: str) -> int:
+        stmt = select(func.count()).select_from(NotificationModel).where(
+            NotificationModel.user_id == user_id,
+            NotificationModel.is_read.is_(False),
+        )
+        return self.db.scalar(stmt) or 0
+
+    def mark_read(self, notification_id: str, user_id: str) -> Optional[NotificationEntity]:
+        row = self.db.get(NotificationModel, notification_id)
+        if row is None or row.user_id != user_id:
+            return None
+        row.is_read = True
+        self.db.commit()
+        self.db.expire_all()
+        reloaded = self.db.get(NotificationModel, notification_id)
+        return _to_notification_entity(reloaded)
+
+    def mark_all_read(self, user_id: str) -> int:
+        stmt = select(NotificationModel).where(
+            NotificationModel.user_id == user_id,
+            NotificationModel.is_read.is_(False),
+        )
+        rows = self.db.scalars(stmt).all()
+        for row in rows:
+            row.is_read = True
+        self.db.commit()
+        return len(rows)

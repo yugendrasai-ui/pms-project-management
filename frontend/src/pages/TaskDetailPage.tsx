@@ -4,7 +4,9 @@ import { fetchProject } from "../api/projects";
 import { deleteTask, fetchTask, fetchTaskActivity, updateTask } from "../api/tasks";
 import type { ActivityEntry, Project, Task, TaskPriority, TaskStatus } from "../api/types";
 import { AppShell } from "../components/AppShell";
+import { IconPlay, IconStop } from "../components/Icons";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
+import { StopTaskModal } from "../components/StopTaskModal";
 import { useToast } from "../context/ToastContext";
 
 export function TaskDetailPage() {
@@ -25,6 +27,8 @@ export function TaskDetailPage() {
   const [dueDate, setDueDate] = useState("");
   const [assigneeId, setAssigneeId] = useState("");
   const [saving, setSaving] = useState(false);
+  const [stopModalOpen, setStopModalOpen] = useState(false);
+  const [stopBusy, setStopBusy] = useState(false);
 
   const load = useCallback(async () => {
     if (!taskId) return;
@@ -82,6 +86,26 @@ export function TaskDetailPage() {
     }
   };
 
+  const handleQuickStatus = async (nextStatus: TaskStatus) => {
+    if (!task || task.status === nextStatus) return;
+    setStopBusy(true);
+    try {
+      await updateTask(task.id, { status: nextStatus });
+      pushToast({ kind: "success", title: `${task.task_key} moved to ${nextStatus}` });
+      setStopModalOpen(false);
+      await load();
+    } catch (err) {
+      setStopModalOpen(false);
+      pushToast({
+        kind: "error",
+        title: "Action not allowed",
+        detail: err instanceof Error ? err.message : "Could not update task status.",
+      });
+    } finally {
+      setStopBusy(false);
+    }
+  };
+
   const handleDelete = async () => {
     if (!task || !project) return;
     const ownerName =
@@ -117,6 +141,8 @@ export function TaskDetailPage() {
 
   if (!task || !project) return null;
 
+  const canUpdateTask = Boolean(task.permissions["task:update"]?.allowed);
+
   return (
     <AppShell
       title={`${task.task_key}: ${task.title}`}
@@ -125,6 +151,28 @@ export function TaskDetailPage() {
       backFallback={`/projects/${task.project_id}`}
       actions={
         <>
+          {task.status === "Todo" && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={!canUpdateTask || stopBusy}
+              onClick={() => void handleQuickStatus("In Progress")}
+            >
+              <IconPlay size={14} />
+              <span>Start task</span>
+            </button>
+          )}
+          {task.status === "In Progress" && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={!canUpdateTask || stopBusy}
+              onClick={() => setStopModalOpen(true)}
+            >
+              <IconStop size={14} />
+              <span>Stop task</span>
+            </button>
+          )}
           <Link to={`/projects/${task.project_id}`} className="btn">
             Back to project
           </Link>
@@ -280,6 +328,13 @@ export function TaskDetailPage() {
           )}
         </section>
       </div>
+
+      <StopTaskModal
+        task={stopModalOpen ? task : null}
+        busy={stopBusy}
+        onClose={() => setStopModalOpen(false)}
+        onConfirm={async () => handleQuickStatus("Completed")}
+      />
     </AppShell>
   );
 }

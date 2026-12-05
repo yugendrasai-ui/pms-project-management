@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routers import auth, dashboard, health, policies, projects, tasks, users
+from app.api.routers import auth, dashboard, health, notifications, policies, projects, tasks, users
 from app.api.schemas import ErrorDetail, ErrorResponse
 from app.authorization.pbac import get_pbac_engine
 from app.core.config import get_settings
@@ -128,6 +128,7 @@ def create_app() -> FastAPI:
     app.include_router(dashboard.router, prefix=api_prefix)
     app.include_router(policies.router, prefix=api_prefix)
     app.include_router(users.router, prefix=api_prefix)
+    app.include_router(notifications.router, prefix=api_prefix)
 
     if settings.static_dir:
         static_root = Path(settings.static_dir)

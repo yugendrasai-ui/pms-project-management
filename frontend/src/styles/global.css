@@ -377,6 +377,12 @@ textarea:disabled,
   font-size: 0.8125rem;
 }
 
+.btn-xs {
+  min-height: 30px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.75rem;
+}
+
 /* Forms */
 .field {
   display: flex;
@@ -918,6 +924,97 @@ table.data-table {
   border-left-color: var(--status-done-text);
 }
 
+/* Notification bell & popover */
+.notif-wrapper {
+  position: relative;
+}
+
+.notif-trigger {
+  position: relative;
+}
+
+.notif-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 0.32rem;
+  border-radius: 999px;
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.notif-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.45rem);
+  width: min(360px, calc(100vw - 2rem));
+  max-height: 420px;
+  overflow-y: auto;
+  background: var(--bg-card-white);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-modal);
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+}
+
+.notif-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.notif-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.notif-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--border-hairline);
+  background: transparent;
+  color: var(--text-primary);
+  padding: 0.75rem 0.9rem;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color 120ms ease;
+}
+
+.notif-item:last-child {
+  border-bottom: 0;
+}
+
+.notif-item:hover {
+  background-color: var(--bg-subtle);
+}
+
+.notif-item.unread {
+  background-color: var(--accent-soft);
+}
+
+.notif-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background-color: var(--accent);
+  margin-top: 0.38rem;
+  flex-shrink: 0;
+}
+
 .mobile-only {
   display: none;
 }
@@ -997,6 +1094,20 @@ table.data-table {
 
   .bar-chart {
     gap: 0.45rem;
+  }
+
+  .notif-popover {
+    position: fixed;
+    left: 0.75rem;
+    right: 0.75rem;
+    top: 6.2rem;
+    width: auto;
+  }
+
+  .toast-stack {
+    left: 0.75rem;
+    right: 0.75rem;
+    max-width: none;
   }
 }
 

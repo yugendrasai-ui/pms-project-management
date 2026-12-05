@@ -137,3 +137,30 @@ def test_task_lifecycle_pbac_search_filter_and_pagination(client):
     assert d_data["status_counts"]["Completed"] == 1
     assert d_data["status_counts"]["Todo"] == 1
     assert d_data["priority_counts"]["High"] == 2
+
+    # Assignee received an assignment notification when creator assigned API-1
+    notif_resp = client.get("/api/v1/notifications", headers=auth_headers(assignee["access_token"]))
+    assert notif_resp.status_code == 200
+    notif_data = notif_resp.json()["data"]
+    assert notif_data["unread_count"] == 1
+    assert len(notif_data["items"]) == 1
+    assert "API-1" in notif_data["items"][0]["title"]
+
+    # Another user cannot mark assignee's notification as read
+    notif_id = notif_data["items"][0]["id"]
+    forbidden_read = client.post(
+        f"/api/v1/notifications/{notif_id}/read",
+        headers=auth_headers(owner["access_token"]),
+    )
+    assert forbidden_read.status_code == 404
+
+    # Assignee marks notification read
+    mark_resp = client.post(
+        f"/api/v1/notifications/{notif_id}/read",
+        headers=auth_headers(assignee["access_token"]),
+    )
+    assert mark_resp.status_code == 200
+    assert mark_resp.json()["data"]["is_read"] is True
+
+    after_read = client.get("/api/v1/notifications", headers=auth_headers(assignee["access_token"]))
+    assert after_read.json()["data"]["unread_count"] == 0

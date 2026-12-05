@@ -196,3 +196,21 @@ class PolicySetOut(BaseModel):
     model: str
     description: str
     policies: List[PolicyRuleOut]
+
+
+class NotificationOut(BaseModel):
+    id: str
+    user_id: str
+    actor_id: str
+    actor_name: str
+    project_id: Optional[str]
+    task_id: Optional[str]
+    title: str
+    message: str
+    is_read: bool
+    created_at: datetime
+
+
+class NotificationFeedOut(BaseModel):
+    items: List[NotificationOut]
+    unread_count: int

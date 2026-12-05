@@ -208,3 +208,28 @@ export function IconArrowLeft({ size = 15 }: IconProps) {
     </svg>
   );
 }
+
+export function IconBell({ size = 15 }: IconProps) {
+  return (
+    <svg {...baseProps(size)}>
+      <path d="M10 3a4.5 4.5 0 0 0-4.5 4.5v3.1l-1.4 2.1a.6.6 0 0 0 .5.9h10.8a.6.6 0 0 0 .5-.9l-1.4-2.1V7.5A4.5 4.5 0 0 0 10 3Z" />
+      <path d="M8.3 15.8a1.9 1.9 0 0 0 3.4 0" />
+    </svg>
+  );
+}
+
+export function IconPlay({ size = 13 }: IconProps) {
+  return (
+    <svg {...baseProps(size)}>
+      <polygon points="6.5,4.5 15.5,10 6.5,15.5" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export function IconStop({ size = 13 }: IconProps) {
+  return (
+    <svg {...baseProps(size)}>
+      <rect x="5" y="5" width="10" height="10" rx="1.6" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
