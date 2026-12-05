@@ -53,7 +53,12 @@ class ProjectRepository(ABC):
     def get_by_id(self, project_id: str) -> Optional[ProjectEntity]: ...
 
     @abstractmethod
-    def list_for_user(self, user_id: str, search: Optional[str] = None) -> List[ProjectEntity]: ...
+    def list_for_user(
+        self,
+        user_id: str,
+        search: Optional[str] = None,
+        allocated_only: bool = False,
+    ) -> List[ProjectEntity]: ...
 
     @abstractmethod
     def create(self, key: str, name: str, description: str, owner_id: str) -> ProjectEntity: ...
@@ -87,6 +92,7 @@ class TaskRepository(ABC):
         priority: Optional[TaskPriority] = None,
         page: int = 1,
         page_size: int = 10,
+        visible_to_user_id: Optional[str] = None,
     ) -> PaginatedResult[TaskEntity]: ...
 
     @abstractmethod
@@ -98,6 +104,7 @@ class TaskRepository(ABC):
         priority: Optional[TaskPriority] = None,
         page: int = 1,
         page_size: int = 10,
+        allocated_only: bool = True,
     ) -> PaginatedResult[TaskEntity]: ...
 
     @abstractmethod
@@ -112,6 +119,7 @@ class TaskRepository(ABC):
         due_date,
         assignee_id: Optional[str],
         created_by: str,
+        assignee_ids: Optional[List[str]] = None,
     ) -> TaskEntity: ...
 
     @abstractmethod
@@ -124,6 +132,8 @@ class TaskRepository(ABC):
         priority: TaskPriority,
         due_date,
         assignee_id: Optional[str],
+        assignee_ids: Optional[List[str]] = None,
+        reassignment_remarks: Optional[str] = None,
     ) -> TaskEntity: ...
 
     @abstractmethod
@@ -146,6 +156,9 @@ class ActivityRepository(ABC):
 
     @abstractmethod
     def list_for_user_projects(self, user_id: str, limit: int = 15) -> List[ActivityEntity]: ...
+
+    @abstractmethod
+    def list_workspace_recent(self, limit: int = 25) -> List[ActivityEntity]: ...
 
     @abstractmethod
     def list_for_task(self, task_id: str, limit: int = 30) -> List[ActivityEntity]: ...

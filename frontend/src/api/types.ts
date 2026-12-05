@@ -47,6 +47,16 @@ export interface Project {
   permissions: Record<string, PolicyDecision>;
 }
 
+export interface TaskAssignee {
+  user_id: string;
+  full_name: string;
+  email: string;
+}
+
+export function formatTaskStatus(status: TaskStatus): string {
+  return status === "Todo" ? "Yet to Do" : status;
+}
+
 export interface Task {
   id: string;
   task_key: string;
@@ -60,6 +70,9 @@ export interface Task {
   due_date: string | null;
   assignee_id: string | null;
   assignee_name: string | null;
+  assignee_ids: string[];
+  assignees: TaskAssignee[];
+  reassignment_remarks: string;
   created_by: string;
   creator_name: string;
   has_assignee: boolean;

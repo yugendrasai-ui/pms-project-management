@@ -1015,12 +1015,50 @@ table.data-table {
   flex-shrink: 0;
 }
 
+.projects-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 1.35rem;
+  align-items: start;
+}
+
+.assignee-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-height: 165px;
+  overflow-y: auto;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 0.65rem;
+  background: var(--bg-surface);
+}
+
+.assignee-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.task-remark-note {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  background: var(--accent-soft);
+  border-left: 3px solid var(--accent);
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-sm);
+}
+
 .mobile-only {
   display: none;
 }
 
 @media (max-width: 1120px) {
-  .dashboard-shell {
+  .dashboard-shell,
+  .projects-workspace {
     grid-template-columns: minmax(0, 1fr);
   }
 

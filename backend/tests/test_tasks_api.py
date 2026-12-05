@@ -164,3 +164,84 @@ def test_task_lifecycle_pbac_search_filter_and_pagination(client):
 
     after_read = client.get("/api/v1/notifications", headers=auth_headers(assignee["access_token"]))
     assert after_read.json()["data"]["unread_count"] == 0
+
+    # Multi-assignee task + scoped visibility + reassign with remarks + workspace activity log
+    assignee2 = register_user(client, "assignee2@docket.dev", "Second Assignee")
+    bystander = register_user(client, "bystander@docket.dev", "Bystander Member")
+    client.post(f"/api/v1/projects/{pid}/members", headers=auth_headers(owner["access_token"]), json={"email": "assignee2@docket.dev"})
+    client.post(f"/api/v1/projects/{pid}/members", headers=auth_headers(owner["access_token"]), json={"email": "bystander@docket.dev"})
+
+    # Bystander has no allocated task -> project list excludes API project
+    bystander_projects = client.get("/api/v1/projects", headers=auth_headers(bystander["access_token"]))
+    assert bystander_projects.status_code == 200
+    assert len(bystander_projects.json()["data"]) == 0
+
+    # Creator creates a multi-assigned task for assignee & assignee2
+    multi_resp = client.post(
+        f"/api/v1/projects/{pid}/tasks",
+        headers=auth_headers(creator["access_token"]),
+        json={
+            "title": "Dual-review auth audit",
+            "description": "Verify token scoping across assignees",
+            "priority": "High",
+            "status": "Todo",
+            "due_date": "2026-12-30",
+            "assignee_ids": [assignee["user"]["id"], assignee2["user"]["id"]],
+        },
+    )
+    assert multi_resp.status_code == 201
+    multi_task = multi_resp.json()["data"]
+    assert set(multi_task["assignee_ids"]) == {assignee["user"]["id"], assignee2["user"]["id"]}
+
+    # Both assignees can start the task; bystander cannot view or update it
+    bystander_get = client.get(f"/api/v1/tasks/{multi_task['id']}", headers=auth_headers(bystander["access_token"]))
+    assert bystander_get.status_code == 403
+    start_multi = client.patch(
+        f"/api/v1/tasks/{multi_task['id']}",
+        headers=auth_headers(assignee2["access_token"]),
+        json={"status": "In Progress"},
+    )
+    assert start_multi.status_code == 200
+
+    # Bystander STILL sees workspace allocations in /api/v1/activity
+    activity_resp = client.get("/api/v1/activity", headers=auth_headers(bystander["access_token"]))
+    assert activity_resp.status_code == 200
+    assert any("Dual-review auth audit" in item["summary"] for item in activity_resp.json()["data"])
+
+    # Non-creator assignee cannot reassign (PBAC-TASK-06)
+    denied_reassign = client.post(
+        f"/api/v1/tasks/{multi_task['id']}/reassign",
+        headers=auth_headers(assignee["access_token"]),
+        json={"assignee_ids": [bystander["user"]["id"]], "remarks": "Try unauthorized handoff"},
+    )
+    assert denied_reassign.status_code == 403
+    assert denied_reassign.json()["error"]["details"]["rule_id"] == "PBAC-TASK-06"
+
+    # Creator reassigns task to bystander with remarks and resets to Todo (Yet to Do)
+    ok_reassign = client.post(
+        f"/api/v1/tasks/{multi_task['id']}/reassign",
+        headers=auth_headers(creator["access_token"]),
+        json={
+            "assignee_ids": [bystander["user"]["id"]],
+            "remarks": "Handing off final QA pass to Bystander",
+            "reset_to_todo": True,
+        },
+    )
+    assert ok_reassign.status_code == 200
+    reassigned = ok_reassign.json()["data"]
+    assert reassigned["assignee_ids"] == [bystander["user"]["id"]]
+    assert reassigned["reassignment_remarks"] == "Handing off final QA pass to Bystander"
+    assert reassigned["status"] == "Todo"
+
+    # Now bystander sees the project and ONLY that 1 allocated task
+    bystander_projects_after = client.get("/api/v1/projects", headers=auth_headers(bystander["access_token"]))
+    assert len(bystander_projects_after.json()["data"]) == 1
+    bystander_tasks = client.get(f"/api/v1/projects/{pid}/tasks", headers=auth_headers(bystander["access_token"]))
+    assert bystander_tasks.status_code == 200
+    assert bystander_tasks.json()["data"]["total"] == 1
+    assert bystander_tasks.json()["data"]["items"][0]["id"] == multi_task["id"]
+
+    # Bystander received notification with remarks
+    b_notif = client.get("/api/v1/notifications", headers=auth_headers(bystander["access_token"]))
+    assert b_notif.json()["data"]["unread_count"] == 1
+    assert "Handing off final QA pass" in b_notif.json()["data"]["items"][0]["message"]

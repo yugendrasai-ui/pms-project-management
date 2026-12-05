@@ -91,13 +91,33 @@ class TaskModel(Base):
     priority: Mapped[str] = mapped_column(String(24), default="Medium", nullable=False, index=True)
     due_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     assignee_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    reassignment_remarks: Mapped[str] = mapped_column(Text, default="", nullable=False)
     created_by: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
 
     project: Mapped["ProjectModel"] = relationship(back_populates="tasks", lazy="joined")
     assignee: Mapped[Optional["UserModel"]] = relationship(foreign_keys=[assignee_id], lazy="joined")
+    assignees_rel: Mapped[List["TaskAssigneeModel"]] = relationship(
+        back_populates="task", cascade="all, delete-orphan", lazy="selectin"
+    )
     creator: Mapped["UserModel"] = relationship(foreign_keys=[created_by], lazy="joined")
+
+
+class TaskAssigneeModel(Base):
+    __tablename__ = "task_assignees"
+    __table_args__ = (
+        UniqueConstraint("task_id", "user_id", name="uq_task_assignee_task_user"),
+        Index("ix_task_assignees_user_task", "user_id", "task_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    task_id: Mapped[str] = mapped_column(String(36), ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    assigned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+    task: Mapped["TaskModel"] = relationship(back_populates="assignees_rel")
+    user: Mapped["UserModel"] = relationship(lazy="joined")
 
 
 class RefreshTokenModel(Base):

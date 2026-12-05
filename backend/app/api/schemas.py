@@ -107,6 +107,12 @@ class ProjectOut(BaseModel):
     permissions: Dict[str, PolicyDecisionOut] = Field(default_factory=dict)
 
 
+class TaskAssigneeOut(BaseModel):
+    user_id: str
+    full_name: str
+    email: str
+
+
 class TaskCreateRequest(BaseModel):
     title: str = Field(..., min_length=2, max_length=200)
     description: str = Field(default="", max_length=5000)
@@ -114,6 +120,7 @@ class TaskCreateRequest(BaseModel):
     priority: TaskPriority = TaskPriority.MEDIUM
     due_date: Optional[date] = None
     assignee_id: Optional[str] = None
+    assignee_ids: Optional[List[str]] = None
 
 
 class TaskUpdateRequest(BaseModel):
@@ -125,6 +132,13 @@ class TaskUpdateRequest(BaseModel):
     clear_due_date: bool = False
     assignee_id: Optional[str] = None
     clear_assignee: bool = False
+    assignee_ids: Optional[List[str]] = None
+
+
+class TaskReassignRequest(BaseModel):
+    assignee_ids: List[str] = Field(..., min_length=1)
+    remarks: str = Field(..., min_length=2, max_length=1000)
+    reset_to_todo: bool = False
 
 
 class TaskOut(BaseModel):
@@ -140,6 +154,9 @@ class TaskOut(BaseModel):
     due_date: Optional[date]
     assignee_id: Optional[str]
     assignee_name: Optional[str]
+    assignee_ids: List[str] = Field(default_factory=list)
+    assignees: List[TaskAssigneeOut] = Field(default_factory=list)
+    reassignment_remarks: str = ""
     created_by: str
     creator_name: str
     has_assignee: bool

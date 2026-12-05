@@ -12,6 +12,7 @@ from app.domain.entities import (
     PaginatedResult,
     ProjectEntity,
     ProjectStatus,
+    TaskAssigneeSummary,
     TaskEntity,
     TaskPriority,
     TaskStatus,
@@ -32,6 +33,7 @@ from app.infrastructure.models import (
     ProjectModel,
     RefreshTokenModel,
     RevokedTokenModel,
+    TaskAssigneeModel,
     TaskModel,
     UserModel,
 )
@@ -87,6 +89,33 @@ def _to_project_entity(model: ProjectModel) -> ProjectEntity:
 
 def _to_task_entity(model: TaskModel) -> TaskEntity:
     member_ids = [m.user_id for m in model.project.memberships]
+    assignees: List[TaskAssigneeSummary] = []
+    seen_ids = set()
+    for link in model.assignees_rel:
+        if link.user_id not in seen_ids and link.user is not None:
+            seen_ids.add(link.user_id)
+            assignees.append(
+                TaskAssigneeSummary(
+                    user_id=link.user_id,
+                    full_name=link.user.full_name,
+                    email=link.user.email,
+                )
+            )
+    if not assignees and model.assignee_id and model.assignee is not None:
+        assignees.append(
+            TaskAssigneeSummary(
+                user_id=model.assignee_id,
+                full_name=model.assignee.full_name,
+                email=model.assignee.email,
+            )
+        )
+    assignee_ids = [a.user_id for a in assignees]
+    primary_id = assignee_ids[0] if assignee_ids else model.assignee_id
+    primary_name = (
+        ", ".join(a.full_name for a in assignees)
+        if assignees
+        else (model.assignee.full_name if model.assignee else None)
+    )
     return TaskEntity(
         id=model.id,
         task_key=model.task_key,
@@ -99,12 +128,15 @@ def _to_task_entity(model: TaskModel) -> TaskEntity:
         status=TaskStatus(model.status),
         priority=TaskPriority(model.priority),
         due_date=model.due_date,
-        assignee_id=model.assignee_id,
-        assignee_name=model.assignee.full_name if model.assignee else None,
+        assignee_id=primary_id,
+        assignee_name=primary_name,
         created_by=model.created_by,
         creator_name=model.creator.full_name,
         created_at=_ensure_utc(model.created_at),
         updated_at=_ensure_utc(model.updated_at),
+        assignee_ids=assignee_ids,
+        assignees=assignees,
+        reassignment_remarks=model.reassignment_remarks or "",
     )
 
 
@@ -202,7 +234,12 @@ class SQLAlchemyProjectRepository(ProjectRepository):
         row = self.db.get(ProjectModel, project_id)
         return _to_project_entity(row) if row else None
 
-    def list_for_user(self, user_id: str, search: Optional[str] = None) -> List[ProjectEntity]:
+    def list_for_user(
+        self,
+        user_id: str,
+        search: Optional[str] = None,
+        allocated_only: bool = False,
+    ) -> List[ProjectEntity]:
         stmt = (
             select(ProjectModel)
             .join(ProjectMembershipModel, ProjectMembershipModel.project_id == ProjectModel.id)
@@ -210,6 +247,19 @@ class SQLAlchemyProjectRepository(ProjectRepository):
             .order_by(ProjectModel.updated_at.desc())
             .distinct()
         )
+        if allocated_only:
+            stmt = stmt.where(
+                or_(
+                    ProjectModel.owner_id == user_id,
+                    ProjectModel.tasks.any(
+                        or_(
+                            TaskModel.created_by == user_id,
+                            TaskModel.assignee_id == user_id,
+                            TaskModel.assignees_rel.any(TaskAssigneeModel.user_id == user_id),
+                        )
+                    ),
+                )
+            )
         if search and search.strip():
             term = f"%{search.strip().lower()}%"
             stmt = stmt.where(
@@ -328,8 +378,19 @@ class SQLAlchemyTaskRepository(TaskRepository):
         priority: Optional[TaskPriority] = None,
         page: int = 1,
         page_size: int = 10,
+        visible_to_user_id: Optional[str] = None,
     ) -> PaginatedResult[TaskEntity]:
         base = select(TaskModel).where(TaskModel.project_id == project_id)
+        if visible_to_user_id is not None:
+            project = self.db.get(ProjectModel, project_id)
+            if project is not None and project.owner_id != visible_to_user_id:
+                base = base.where(
+                    or_(
+                        TaskModel.created_by == visible_to_user_id,
+                        TaskModel.assignee_id == visible_to_user_id,
+                        TaskModel.assignees_rel.any(TaskAssigneeModel.user_id == visible_to_user_id),
+                    )
+                )
         filtered = self._apply_filters(base, search, status, priority)
         total = self.db.scalar(select(func.count()).select_from(filtered.subquery())) or 0
         total_pages = max(1, math.ceil(total / page_size))
@@ -353,12 +414,23 @@ class SQLAlchemyTaskRepository(TaskRepository):
         priority: Optional[TaskPriority] = None,
         page: int = 1,
         page_size: int = 10,
+        allocated_only: bool = True,
     ) -> PaginatedResult[TaskEntity]:
         base = (
             select(TaskModel)
+            .join(ProjectModel, ProjectModel.id == TaskModel.project_id)
             .join(ProjectMembershipModel, ProjectMembershipModel.project_id == TaskModel.project_id)
             .where(ProjectMembershipModel.user_id == user_id)
         )
+        if allocated_only:
+            base = base.where(
+                or_(
+                    ProjectModel.owner_id == user_id,
+                    TaskModel.created_by == user_id,
+                    TaskModel.assignee_id == user_id,
+                    TaskModel.assignees_rel.any(TaskAssigneeModel.user_id == user_id),
+                )
+            )
         filtered = self._apply_filters(base, search, status, priority)
         total = self.db.scalar(select(func.count()).select_from(filtered.subquery())) or 0
         total_pages = max(1, math.ceil(total / page_size))
@@ -392,7 +464,11 @@ class SQLAlchemyTaskRepository(TaskRepository):
         due_date,
         assignee_id: Optional[str],
         created_by: str,
+        assignee_ids: Optional[List[str]] = None,
     ) -> TaskEntity:
+        raw_ids = assignee_ids if assignee_ids is not None else ([assignee_id] if assignee_id else [])
+        unique_ids = list(dict.fromkeys(uid for uid in raw_ids if uid))
+        primary_id = unique_ids[0] if unique_ids else None
         model = TaskModel(
             project_id=project_id,
             task_key=task_key,
@@ -401,10 +477,13 @@ class SQLAlchemyTaskRepository(TaskRepository):
             status=status.value,
             priority=priority.value,
             due_date=due_date,
-            assignee_id=assignee_id,
+            assignee_id=primary_id,
             created_by=created_by,
         )
         self.db.add(model)
+        self.db.flush()
+        for uid in unique_ids:
+            self.db.add(TaskAssigneeModel(task_id=model.id, user_id=uid))
         self.db.commit()
         self.db.expire_all()
         reloaded = self.db.get(TaskModel, model.id)
@@ -419,6 +498,8 @@ class SQLAlchemyTaskRepository(TaskRepository):
         priority: TaskPriority,
         due_date,
         assignee_id: Optional[str],
+        assignee_ids: Optional[List[str]] = None,
+        reassignment_remarks: Optional[str] = None,
     ) -> TaskEntity:
         model = self.db.get(TaskModel, task_id)
         model.title = title.strip()
@@ -426,7 +507,19 @@ class SQLAlchemyTaskRepository(TaskRepository):
         model.status = status.value
         model.priority = priority.value
         model.due_date = due_date
-        model.assignee_id = assignee_id
+        if assignee_ids is not None:
+            unique_ids = list(dict.fromkeys(uid for uid in assignee_ids if uid))
+        elif assignee_id:
+            unique_ids = [assignee_id]
+        else:
+            unique_ids = []
+        model.assignee_id = unique_ids[0] if unique_ids else None
+        if reassignment_remarks is not None:
+            model.reassignment_remarks = reassignment_remarks.strip()
+        model.assignees_rel.clear()
+        self.db.flush()
+        for uid in unique_ids:
+            model.assignees_rel.append(TaskAssigneeModel(task_id=model.id, user_id=uid))
         model.updated_at = datetime.now(timezone.utc)
         self.db.commit()
         self.db.expire_all()
@@ -438,6 +531,19 @@ class SQLAlchemyTaskRepository(TaskRepository):
         if model:
             self.db.delete(model)
             self.db.commit()
+
+
+def _to_activity_entity(row: ActivityLogModel) -> ActivityEntity:
+    return ActivityEntity(
+        id=row.id,
+        project_id=row.project_id,
+        task_id=row.task_id,
+        actor_id=row.actor_id,
+        actor_name=row.actor.full_name,
+        action=row.action,
+        summary=row.summary,
+        created_at=_ensure_utc(row.created_at),
+    )
 
 
 class SQLAlchemyActivityRepository(ActivityRepository):
@@ -463,16 +569,7 @@ class SQLAlchemyActivityRepository(ActivityRepository):
         self.db.commit()
         self.db.expire_all()
         reloaded = self.db.get(ActivityLogModel, row.id)
-        return ActivityEntity(
-            id=reloaded.id,
-            project_id=reloaded.project_id,
-            task_id=reloaded.task_id,
-            actor_id=reloaded.actor_id,
-            actor_name=reloaded.actor.full_name,
-            action=reloaded.action,
-            summary=reloaded.summary,
-            created_at=_ensure_utc(reloaded.created_at),
-        )
+        return _to_activity_entity(reloaded)
 
     def list_for_user_projects(self, user_id: str, limit: int = 15) -> List[ActivityEntity]:
         stmt = (
@@ -483,19 +580,12 @@ class SQLAlchemyActivityRepository(ActivityRepository):
             .limit(limit)
         )
         rows = self.db.scalars(stmt).all()
-        return [
-            ActivityEntity(
-                id=r.id,
-                project_id=r.project_id,
-                task_id=r.task_id,
-                actor_id=r.actor_id,
-                actor_name=r.actor.full_name,
-                action=r.action,
-                summary=r.summary,
-                created_at=_ensure_utc(r.created_at),
-            )
-            for r in rows
-        ]
+        return [_to_activity_entity(r) for r in rows]
+
+    def list_workspace_recent(self, limit: int = 25) -> List[ActivityEntity]:
+        stmt = select(ActivityLogModel).order_by(ActivityLogModel.created_at.desc()).limit(limit)
+        rows = self.db.scalars(stmt).all()
+        return [_to_activity_entity(r) for r in rows]
 
     def list_for_task(self, task_id: str, limit: int = 30) -> List[ActivityEntity]:
         stmt = (
@@ -505,19 +595,7 @@ class SQLAlchemyActivityRepository(ActivityRepository):
             .limit(limit)
         )
         rows = self.db.scalars(stmt).all()
-        return [
-            ActivityEntity(
-                id=r.id,
-                project_id=r.project_id,
-                task_id=r.task_id,
-                actor_id=r.actor_id,
-                actor_name=r.actor.full_name,
-                action=r.action,
-                summary=r.summary,
-                created_at=_ensure_utc(r.created_at),
-            )
-            for r in rows
-        ]
+        return [_to_activity_entity(r) for r in rows]
 
 
 def _to_notification_entity(row: NotificationModel) -> NotificationEntity:

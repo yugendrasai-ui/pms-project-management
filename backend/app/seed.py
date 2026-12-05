@@ -222,10 +222,11 @@ def seed_database(include_existing_users: bool = False) -> None:
                     assignee_id=assignee_id,
                     created_by=creator_id,
                 )
+                assignee_note = f" (assigned to {task.assignee_name})" if task.assignee_name else ""
                 activity_repo.log(
                     actor_id=creator_id,
                     action="task:create",
-                    summary=f"Created {task.task_key}: {task.title}",
+                    summary=f"Created {task.task_key}: {task.title}{assignee_note}",
                     project_id=project.id,
                     task_id=task.id,
                 )

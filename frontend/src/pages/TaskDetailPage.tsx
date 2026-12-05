@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { fetchProject } from "../api/projects";
-import { deleteTask, fetchTask, fetchTaskActivity, updateTask } from "../api/tasks";
-import type { ActivityEntry, Project, Task, TaskPriority, TaskStatus } from "../api/types";
+import { deleteTask, fetchTask, fetchTaskActivity, reassignTask, updateTask } from "../api/tasks";
+import { formatTaskStatus, type ActivityEntry, type Project, type Task, type TaskPriority, type TaskStatus } from "../api/types";
 import { AppShell } from "../components/AppShell";
 import { IconPlay, IconStop } from "../components/Icons";
+import { ReassignTaskModal } from "../components/ReassignTaskModal";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { StopTaskModal } from "../components/StopTaskModal";
 import { useToast } from "../context/ToastContext";
@@ -22,12 +23,12 @@ export function TaskDetailPage() {
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [status, setStatus] = useState<TaskStatus>("Todo");
   const [priority, setPriority] = useState<TaskPriority>("Medium");
   const [dueDate, setDueDate] = useState("");
-  const [assigneeId, setAssigneeId] = useState("");
+  const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [stopModalOpen, setStopModalOpen] = useState(false);
+  const [reassignModalOpen, setReassignModalOpen] = useState(false);
   const [stopBusy, setStopBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -43,10 +44,15 @@ export function TaskDetailPage() {
 
       setTitle(taskData.title);
       setDescription(taskData.description);
-      setStatus(taskData.status);
       setPriority(taskData.priority);
       setDueDate(taskData.due_date || "");
-      setAssigneeId(taskData.assignee_id || "");
+      const initialIds =
+        taskData.assignee_ids && taskData.assignee_ids.length > 0
+          ? taskData.assignee_ids
+          : taskData.assignee_id
+            ? [taskData.assignee_id]
+            : [];
+      setAssigneeIds(initialIds);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load task.");
     } finally {
@@ -58,6 +64,9 @@ export function TaskDetailPage() {
     load();
   }, [load]);
 
+  const canUpdateTask = Boolean(task?.permissions["task:update"]?.allowed);
+  const canReassignTask = Boolean(task?.permissions["task:reassign"]?.allowed);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!task) return;
@@ -66,12 +75,15 @@ export function TaskDetailPage() {
       await updateTask(task.id, {
         title: title.trim(),
         description: description.trim(),
-        status,
         priority,
         due_date: dueDate || null,
         clear_due_date: !dueDate,
-        assignee_id: assigneeId || null,
-        clear_assignee: !assigneeId,
+        ...(canReassignTask
+          ? {
+              assignee_ids: assigneeIds,
+              clear_assignee: assigneeIds.length === 0,
+            }
+          : {}),
       });
       pushToast({ kind: "success", title: `Saved ${task.task_key}` });
       await load();
@@ -91,7 +103,7 @@ export function TaskDetailPage() {
     setStopBusy(true);
     try {
       await updateTask(task.id, { status: nextStatus });
-      pushToast({ kind: "success", title: `${task.task_key} moved to ${nextStatus}` });
+      pushToast({ kind: "success", title: `${task.task_key} moved to ${formatTaskStatus(nextStatus)}` });
       setStopModalOpen(false);
       await load();
     } catch (err) {
@@ -104,6 +116,19 @@ export function TaskDetailPage() {
     } finally {
       setStopBusy(false);
     }
+  };
+
+  const handleReassign = async (
+    target: Task,
+    values: { assignee_ids: string[]; remarks: string; reset_to_todo: boolean },
+  ) => {
+    const updated = await reassignTask(target.id, values);
+    pushToast({
+      kind: "success",
+      title: `Reassigned ${updated.task_key}`,
+      detail: updated.assignee_name ? `Assigned to ${updated.assignee_name}` : undefined,
+    });
+    await load();
   };
 
   const handleDelete = async () => {
@@ -141,8 +166,6 @@ export function TaskDetailPage() {
 
   if (!task || !project) return null;
 
-  const canUpdateTask = Boolean(task.permissions["task:update"]?.allowed);
-
   return (
     <AppShell
       title={`${task.task_key}: ${task.title}`}
@@ -151,26 +174,31 @@ export function TaskDetailPage() {
       backFallback={`/projects/${task.project_id}`}
       actions={
         <>
-          {task.status === "Todo" && (
+          {canUpdateTask && task.status === "Todo" && (
             <button
               type="button"
               className="btn btn-secondary"
-              disabled={!canUpdateTask || stopBusy}
+              disabled={stopBusy}
               onClick={() => void handleQuickStatus("In Progress")}
             >
               <IconPlay size={14} />
               <span>Start task</span>
             </button>
           )}
-          {task.status === "In Progress" && (
+          {canUpdateTask && task.status === "In Progress" && (
             <button
               type="button"
               className="btn btn-primary"
-              disabled={!canUpdateTask || stopBusy}
+              disabled={stopBusy}
               onClick={() => setStopModalOpen(true)}
             >
               <IconStop size={14} />
               <span>Stop task</span>
+            </button>
+          )}
+          {canReassignTask && (
+            <button type="button" className="btn" onClick={() => setReassignModalOpen(true)}>
+              Reassign
             </button>
           )}
           <Link to={`/projects/${task.project_id}`} className="btn">
@@ -197,16 +225,22 @@ export function TaskDetailPage() {
               </span>
               <span
                 className={`tag ${
-                  status === "Completed" ? "tag-completed" : status === "In Progress" ? "tag-progress" : "tag-todo"
+                  task.status === "Completed" ? "tag-completed" : task.status === "In Progress" ? "tag-progress" : "tag-todo"
                 }`}
               >
-                {status}
+                {formatTaskStatus(task.status)}
               </span>
             </div>
             <span className="field-hint">
               {task.assignee_name ? `Assigned to ${task.assignee_name}` : "Unassigned"}
             </span>
           </div>
+
+          {task.reassignment_remarks && (
+            <div className="task-remark-note" style={{ marginBottom: "0.9rem" }}>
+              <strong>Latest Reassignment Remarks:</strong> {task.reassignment_remarks}
+            </div>
+          )}
 
           <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
             <div className="field">
@@ -236,19 +270,21 @@ export function TaskDetailPage() {
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
               <div className="field">
-                <label className="field-label" htmlFor="detail-status">
-                  Status
-                </label>
-                <select
-                  id="detail-status"
-                  className="select"
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as TaskStatus)}
-                >
-                  <option value="Todo">Todo</option>
-                  <option value="In Progress">In Progress</option>
-                  <option value="Completed">Completed</option>
-                </select>
+                <span className="field-label">Workflow Status</span>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", minHeight: "40px" }}>
+                  <span
+                    className={`tag ${
+                      task.status === "Completed"
+                        ? "tag-completed"
+                        : task.status === "In Progress"
+                          ? "tag-progress"
+                          : "tag-todo"
+                    }`}
+                  >
+                    {formatTaskStatus(task.status)}
+                  </span>
+                  <span className="field-hint">Controlled via Start / Stop</span>
+                </div>
               </div>
 
               <div className="field">
@@ -268,38 +304,46 @@ export function TaskDetailPage() {
               </div>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
-              <div className="field">
-                <label className="field-label" htmlFor="detail-assignee">
-                  Assignee
-                </label>
-                <select
-                  id="detail-assignee"
-                  className="select"
-                  value={assigneeId}
-                  onChange={(e) => setAssigneeId(e.target.value)}
-                >
-                  <option value="">Unassigned</option>
-                  {project.members.map((m) => (
-                    <option key={m.user_id} value={m.user_id}>
-                      {m.full_name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className="field">
+              <label className="field-label" htmlFor="detail-due">
+                Due date
+              </label>
+              <input
+                id="detail-due"
+                type="date"
+                className="input"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+              />
+            </div>
 
-              <div className="field">
-                <label className="field-label" htmlFor="detail-due">
-                  Due date
-                </label>
-                <input
-                  id="detail-due"
-                  type="date"
-                  className="input"
-                  value={dueDate}
-                  onChange={(e) => setDueDate(e.target.value)}
-                />
-              </div>
+            <div className="field">
+              <span className="field-label">
+                Assignees ({assigneeIds.length} selected)
+              </span>
+              {canReassignTask ? (
+                <div className="assignee-checklist" role="group" aria-label="Task assignees">
+                  {project.members.map((m) => (
+                    <label key={m.user_id} className="assignee-option">
+                      <input
+                        type="checkbox"
+                        checked={assigneeIds.includes(m.user_id)}
+                        onChange={() =>
+                          setAssigneeIds((prev) =>
+                            prev.includes(m.user_id) ? prev.filter((id) => id !== m.user_id) : [...prev, m.user_id],
+                          )
+                        }
+                      />
+                      <span>{m.full_name}</span>
+                      <span className="field-hint">{m.email}</span>
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <div className="field-hint">
+                  {task.assignee_name || "Unassigned"} (only task creator or project owner can reassign)
+                </div>
+              )}
             </div>
 
             <div style={{ display: "flex", justifyContent: "flex-end" }}>
@@ -334,6 +378,13 @@ export function TaskDetailPage() {
         busy={stopBusy}
         onClose={() => setStopModalOpen(false)}
         onConfirm={async () => handleQuickStatus("Completed")}
+      />
+
+      <ReassignTaskModal
+        task={reassignModalOpen ? task : null}
+        members={project.members}
+        onClose={() => setReassignModalOpen(false)}
+        onSubmit={handleReassign}
       />
     </AppShell>
   );

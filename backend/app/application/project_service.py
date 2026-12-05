@@ -21,7 +21,7 @@ class ProjectService:
         self.pbac = pbac
 
     def list_projects(self, user: UserEntity, search: Optional[str] = None) -> List[ProjectEntity]:
-        projects = self.project_repo.list_for_user(user_id=user.id, search=search)
+        projects = self.project_repo.list_for_user(user_id=user.id, search=search, allocated_only=True)
         return [p for p in projects if self.pbac.evaluate(user, "project:view", p).allowed]
 
     def get_project(self, user: UserEntity, project_id: str) -> ProjectEntity:

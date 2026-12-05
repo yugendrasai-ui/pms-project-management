@@ -10,6 +10,7 @@ from app.api.schemas import (
     PaginatedTasksOut,
     TaskCreateRequest,
     TaskOut,
+    TaskReassignRequest,
     TaskUpdateRequest,
 )
 from app.application.task_service import TaskService
@@ -69,6 +70,7 @@ def create_task(
         priority=payload.priority,
         due_date=payload.due_date,
         assignee_id=payload.assignee_id,
+        assignee_ids=payload.assignee_ids,
     )
     return ApiResponse(data=to_task_out(task, current_user, task_service), message="Task created")
 
@@ -140,8 +142,26 @@ def update_task(
         clear_due_date=payload.clear_due_date,
         assignee_id=payload.assignee_id,
         clear_assignee=payload.clear_assignee,
+        assignee_ids=payload.assignee_ids,
     )
     return ApiResponse(data=to_task_out(task, current_user, task_service), message="Task updated")
+
+
+@router.post("/tasks/{task_id}/reassign", response_model=ApiResponse[TaskOut])
+def reassign_task(
+    task_id: str,
+    payload: TaskReassignRequest,
+    current_user: UserEntity = Depends(get_current_user),
+    task_service: TaskService = Depends(get_task_service),
+) -> ApiResponse[TaskOut]:
+    task = task_service.reassign_task(
+        user=current_user,
+        task_id=task_id,
+        assignee_ids=payload.assignee_ids,
+        remarks=payload.remarks,
+        reset_to_todo=payload.reset_to_todo,
+    )
+    return ApiResponse(data=to_task_out(task, current_user, task_service), message="Task reassigned")
 
 
 @router.delete("/tasks/{task_id}", response_model=ApiResponse[dict])

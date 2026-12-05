@@ -13,7 +13,7 @@ interface TaskModalProps {
     status: TaskStatus;
     priority: TaskPriority;
     due_date: string | null;
-    assignee_id: string | null;
+    assignee_ids: string[];
   }) => Promise<void>;
 }
 
@@ -23,7 +23,7 @@ export function TaskModal({ open, mode, members, initial, onClose, onSubmit }: T
   const [status, setStatus] = useState<TaskStatus>("Todo");
   const [priority, setPriority] = useState<TaskPriority>("Medium");
   const [dueDate, setDueDate] = useState("");
-  const [assigneeId, setAssigneeId] = useState("");
+  const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -34,7 +34,13 @@ export function TaskModal({ open, mode, members, initial, onClose, onSubmit }: T
       setStatus(initial?.status || "Todo");
       setPriority(initial?.priority || "Medium");
       setDueDate(initial?.due_date || "");
-      setAssigneeId(initial?.assignee_id || "");
+      const initialIds =
+        initial?.assignee_ids && initial.assignee_ids.length > 0
+          ? initial.assignee_ids
+          : initial?.assignee_id
+            ? [initial.assignee_id]
+            : [];
+      setAssigneeIds(initialIds);
       setError(null);
     }
   }, [open, initial]);
@@ -50,15 +56,21 @@ export function TaskModal({ open, mode, members, initial, onClose, onSubmit }: T
 
   if (!open) return null;
 
+  const toggleAssignee = (userId: string) => {
+    setAssigneeIds((prev) =>
+      prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId],
+    );
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (title.trim().length < 2) {
       setError("Task title must be at least 2 characters.");
       return;
     }
-    if (status === "Completed" && (!assigneeId || !dueDate || !description.trim())) {
+    if (status === "Completed" && (assigneeIds.length === 0 || !dueDate || !description.trim())) {
       setError(
-        "Marking a task Completed requires an assignee, a due date, and a description.",
+        "Marking a task Completed requires at least one assignee, a due date, and a description.",
       );
       return;
     }
@@ -72,7 +84,7 @@ export function TaskModal({ open, mode, members, initial, onClose, onSubmit }: T
         status,
         priority,
         due_date: dueDate || null,
-        assignee_id: assigneeId || null,
+        assignee_ids: assigneeIds,
       });
       onClose();
     } catch (err) {
@@ -145,7 +157,7 @@ export function TaskModal({ open, mode, members, initial, onClose, onSubmit }: T
                 value={status}
                 onChange={(e) => setStatus(e.target.value as TaskStatus)}
               >
-                <option value="Todo">Todo</option>
+                <option value="Todo">Yet to Do</option>
                 <option value="In Progress">In Progress</option>
                 <option value="Completed">Completed</option>
               </select>
@@ -168,37 +180,35 @@ export function TaskModal({ open, mode, members, initial, onClose, onSubmit }: T
             </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
-            <div className="field">
-              <label className="field-label" htmlFor="task-assignee">
-                Assignee
-              </label>
-              <select
-                id="task-assignee"
-                className="select"
-                value={assigneeId}
-                onChange={(e) => setAssigneeId(e.target.value)}
-              >
-                <option value="">Unassigned</option>
-                {members.map((m) => (
-                  <option key={m.user_id} value={m.user_id}>
-                    {m.full_name}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div className="field">
+            <label className="field-label" htmlFor="task-due">
+              Due date
+            </label>
+            <input
+              id="task-due"
+              type="date"
+              className="input"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+            />
+          </div>
 
-            <div className="field">
-              <label className="field-label" htmlFor="task-due">
-                Due date
-              </label>
-              <input
-                id="task-due"
-                type="date"
-                className="input"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-              />
+          <div className="field">
+            <span className="field-label">
+              Assignees ({assigneeIds.length} selected)
+            </span>
+            <div className="assignee-checklist" role="group" aria-label="Task assignees">
+              {members.map((m) => (
+                <label key={m.user_id} className="assignee-option">
+                  <input
+                    type="checkbox"
+                    checked={assigneeIds.includes(m.user_id)}
+                    onChange={() => toggleAssignee(m.user_id)}
+                  />
+                  <span>{m.full_name}</span>
+                  <span className="field-hint">{m.email}</span>
+                </label>
+              ))}
             </div>
           </div>
 

@@ -34,6 +34,41 @@ class TaskService:
         self.pbac = pbac
         self.notification_repo = notification_repo
 
+    def _normalize_assignees(
+        self,
+        project_member_ids: List[str],
+        assignee_id: Optional[str] = None,
+        assignee_ids: Optional[List[str]] = None,
+    ) -> List[str]:
+        raw = assignee_ids if assignee_ids is not None else ([assignee_id] if assignee_id else [])
+        unique = list(dict.fromkeys(uid for uid in raw if uid))
+        for uid in unique:
+            if uid not in project_member_ids:
+                raise ValidationAppError("All assignees must be members of the project.")
+        return unique
+
+    def _notify_assignees(
+        self,
+        actor: UserEntity,
+        task: TaskEntity,
+        recipient_ids: List[str],
+        remarks: str = "",
+    ) -> None:
+        if not self.notification_repo:
+            return
+        note_suffix = f" | Remarks: {remarks}" if remarks else ""
+        for uid in recipient_ids:
+            if uid == actor.id:
+                continue
+            self.notification_repo.create(
+                user_id=uid,
+                actor_id=actor.id,
+                title=f"Assigned to {task.task_key}",
+                message=f"{actor.full_name} assigned you to {task.task_key}: {task.title}{note_suffix}",
+                project_id=task.project_id,
+                task_id=task.id,
+            )
+
     def list_project_tasks(
         self,
         user: UserEntity,
@@ -55,6 +90,7 @@ class TaskService:
             priority=priority,
             page=page,
             page_size=page_size,
+            visible_to_user_id=user.id,
         )
 
     def list_all_accessible_tasks(
@@ -73,6 +109,7 @@ class TaskService:
             priority=priority,
             page=page,
             page_size=page_size,
+            allocated_only=True,
         )
 
     def get_task(self, user: UserEntity, task_id: str) -> TaskEntity:
@@ -96,6 +133,7 @@ class TaskService:
         priority: TaskPriority = TaskPriority.MEDIUM,
         due_date: Optional[date] = None,
         assignee_id: Optional[str] = None,
+        assignee_ids: Optional[List[str]] = None,
     ) -> TaskEntity:
         project = self.project_repo.get_by_id(project_id)
         if project is None:
@@ -104,8 +142,8 @@ class TaskService:
 
         if not title.strip():
             raise ValidationAppError("Task title is required.")
-        if assignee_id and assignee_id not in project.member_ids:
-            raise ValidationAppError("Assignee must be a member of the project.")
+        resolved_ids = self._normalize_assignees(project.member_ids, assignee_id, assignee_ids)
+        primary_id = resolved_ids[0] if resolved_ids else None
 
         if status == TaskStatus.COMPLETED:
             candidate = TaskEntity(
@@ -120,12 +158,13 @@ class TaskService:
                 status=status,
                 priority=priority,
                 due_date=due_date,
-                assignee_id=assignee_id,
+                assignee_id=primary_id,
                 assignee_name=None,
                 created_by=user.id,
                 creator_name=user.full_name,
                 created_at=datetime.now(timezone.utc),
                 updated_at=datetime.now(timezone.utc),
+                assignee_ids=resolved_ids,
             )
             self.pbac.authorize(user, "task:complete", candidate)
 
@@ -139,25 +178,19 @@ class TaskService:
             status=status,
             priority=priority,
             due_date=due_date,
-            assignee_id=assignee_id,
+            assignee_id=primary_id,
             created_by=user.id,
+            assignee_ids=resolved_ids,
         )
+        assignee_note = f" (assigned to {task.assignee_name})" if task.assignee_name else ""
         self.activity_repo.log(
             actor_id=user.id,
             action="task:create",
-            summary=f"Created {task.task_key}: {task.title}",
+            summary=f"Created {task.task_key}: {task.title}{assignee_note}",
             project_id=project.id,
             task_id=task.id,
         )
-        if self.notification_repo and task.assignee_id and task.assignee_id != user.id:
-            self.notification_repo.create(
-                user_id=task.assignee_id,
-                actor_id=user.id,
-                title=f"Assigned to {task.task_key}",
-                message=f"{user.full_name} assigned you to {task.task_key}: {task.title}",
-                project_id=project.id,
-                task_id=task.id,
-            )
+        self._notify_assignees(user, task, task.assignee_ids)
         return task
 
     def update_task(
@@ -172,6 +205,7 @@ class TaskService:
         clear_due_date: bool = False,
         assignee_id: Optional[str] = None,
         clear_assignee: bool = False,
+        assignee_ids: Optional[List[str]] = None,
     ) -> TaskEntity:
         task = self.task_repo.get_by_id(task_id)
         if task is None:
@@ -185,10 +219,16 @@ class TaskService:
         next_status = status if status is not None else task.status
         next_priority = priority if priority is not None else task.priority
         next_due_date = None if clear_due_date else (due_date if due_date is not None else task.due_date)
-        next_assignee = None if clear_assignee else (assignee_id if assignee_id is not None else task.assignee_id)
 
-        if next_assignee and next_assignee not in task.project_member_ids:
-            raise ValidationAppError("Assignee must be a member of the project.")
+        if clear_assignee:
+            next_assignee_ids: List[str] = []
+        elif assignee_ids is not None:
+            next_assignee_ids = self._normalize_assignees(task.project_member_ids, None, assignee_ids)
+        elif assignee_id is not None:
+            next_assignee_ids = self._normalize_assignees(task.project_member_ids, assignee_id, None)
+        else:
+            next_assignee_ids = list(task.assignee_ids)
+        next_primary_id = next_assignee_ids[0] if next_assignee_ids else None
 
         if next_status == TaskStatus.COMPLETED:
             candidate = TaskEntity(
@@ -203,12 +243,13 @@ class TaskService:
                 status=next_status,
                 priority=next_priority,
                 due_date=next_due_date,
-                assignee_id=next_assignee,
+                assignee_id=next_primary_id,
                 assignee_name=task.assignee_name,
                 created_by=task.created_by,
                 creator_name=task.creator_name,
                 created_at=task.created_at,
                 updated_at=task.updated_at,
+                assignee_ids=next_assignee_ids,
             )
             self.pbac.authorize(user, "task:complete", candidate)
 
@@ -219,30 +260,68 @@ class TaskService:
             status=next_status,
             priority=next_priority,
             due_date=next_due_date,
-            assignee_id=next_assignee,
+            assignee_id=next_primary_id,
+            assignee_ids=next_assignee_ids,
         )
         action_label = "task:complete" if updated.status == TaskStatus.COMPLETED and task.status != TaskStatus.COMPLETED else "task:update"
+        status_label = "Yet to Do" if updated.status == TaskStatus.TODO else updated.status.value
+        assignee_note = (
+            f" -> {updated.assignee_name}"
+            if set(updated.assignee_ids) != set(task.assignee_ids) and updated.assignee_name
+            else ""
+        )
         self.activity_repo.log(
             actor_id=user.id,
             action=action_label,
-            summary=f"Updated {updated.task_key} ({updated.status.value}, {updated.priority.value})",
+            summary=f"Updated {updated.task_key} ({status_label}, {updated.priority.value}){assignee_note}",
             project_id=updated.project_id,
             task_id=updated.id,
         )
-        if (
-            self.notification_repo
-            and updated.assignee_id
-            and updated.assignee_id != task.assignee_id
-            and updated.assignee_id != user.id
-        ):
-            self.notification_repo.create(
-                user_id=updated.assignee_id,
-                actor_id=user.id,
-                title=f"Assigned to {updated.task_key}",
-                message=f"{user.full_name} assigned you to {updated.task_key}: {updated.title}",
-                project_id=updated.project_id,
-                task_id=updated.id,
-            )
+        added_ids = [uid for uid in updated.assignee_ids if uid not in set(task.assignee_ids)]
+        self._notify_assignees(user, updated, added_ids)
+        return updated
+
+    def reassign_task(
+        self,
+        user: UserEntity,
+        task_id: str,
+        assignee_ids: List[str],
+        remarks: str,
+        reset_to_todo: bool = False,
+    ) -> TaskEntity:
+        task = self.task_repo.get_by_id(task_id)
+        if task is None:
+            raise NotFoundError("Task")
+        self.pbac.authorize(user, "task:reassign", task)
+
+        clean_remarks = remarks.strip()
+        if len(clean_remarks) < 2:
+            raise ValidationAppError("Please enter remarks when reassigning a task.")
+        resolved_ids = self._normalize_assignees(task.project_member_ids, None, assignee_ids)
+        if not resolved_ids:
+            raise ValidationAppError("Select at least one project member to reassign this task.")
+        next_status = TaskStatus.TODO if reset_to_todo else task.status
+
+        updated = self.task_repo.update(
+            task_id=task.id,
+            title=task.title,
+            description=task.description,
+            status=next_status,
+            priority=task.priority,
+            due_date=task.due_date,
+            assignee_id=resolved_ids[0],
+            assignee_ids=resolved_ids,
+            reassignment_remarks=clean_remarks,
+        )
+        target_names = updated.assignee_name or "selected members"
+        self.activity_repo.log(
+            actor_id=user.id,
+            action="task:reassign",
+            summary=f"Reassigned {updated.task_key} to {target_names} | Remarks: {clean_remarks}",
+            project_id=updated.project_id,
+            task_id=updated.id,
+        )
+        self._notify_assignees(user, updated, updated.assignee_ids, remarks=clean_remarks)
         return updated
 
     def delete_task(self, user: UserEntity, task_id: str) -> None:
@@ -260,5 +339,5 @@ class TaskService:
         self.task_repo.delete(task.id)
 
     def evaluate_permissions(self, user: UserEntity, task: TaskEntity) -> Dict[str, PolicyDecision]:
-        actions = ("task:view", "task:update", "task:delete", "task:complete")
+        actions = ("task:view", "task:update", "task:delete", "task:complete", "task:reassign")
         return {action: self.pbac.evaluate(user, action, task) for action in actions}

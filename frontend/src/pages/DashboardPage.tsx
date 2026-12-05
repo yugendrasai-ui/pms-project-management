@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchDashboard } from "../api/dashboard";
 import { createProject } from "../api/projects";
-import type { DashboardSummary, Member, ProjectStatus } from "../api/types";
+import { formatTaskStatus, type DashboardSummary, type Member, type ProjectStatus } from "../api/types";
 import { AppShell } from "../components/AppShell";
 import { Avatar } from "../components/Avatar";
 import {
@@ -45,7 +45,7 @@ function TaskStatusDonut({
   const segments = [
     { label: "Completed", count: completed, color: "#16a34a" },
     { label: "In Progress", count: inProgress, color: "#4f46e5" },
-    { label: "Todo", count: todo, color: "#334155" },
+    { label: "Yet to Do", count: todo, color: "#334155" },
   ];
 
   let cumulativeOffset = 0;
@@ -187,7 +187,7 @@ export function DashboardPage() {
   const lowCount = data?.priority_counts?.["Low"] ?? 0;
 
   const barItems = [
-    { label: "Todo", fullLabel: "Todo", count: todoCount, color: "#334155" },
+    { label: "Yet to Do", fullLabel: "Yet to Do", count: todoCount, color: "#334155" },
     { label: "Progress", fullLabel: "In Progress", count: inProgressCount, color: "#4f46e5" },
     { label: "Done", fullLabel: "Completed", count: completedCount, color: "#16a34a" },
     { label: "High", fullLabel: "High priority", count: highCount, color: "#dc2626" },
@@ -361,7 +361,7 @@ export function DashboardPage() {
                             </span>
                           </td>
                           <td>
-                            <span className={statusClass(task.status)}>{task.status}</span>
+                            <span className={statusClass(task.status)}>{formatTaskStatus(task.status)}</span>
                           </td>
                         </tr>
                       ))}

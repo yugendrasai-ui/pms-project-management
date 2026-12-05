@@ -3,6 +3,7 @@ from app.api.schemas import (
     MemberOut,
     PolicyDecisionOut,
     ProjectOut,
+    TaskAssigneeOut,
     TaskOut,
     UserOut,
 )
@@ -78,6 +79,16 @@ def to_task_out(
         due_date=task.due_date,
         assignee_id=task.assignee_id,
         assignee_name=task.assignee_name,
+        assignee_ids=task.assignee_ids,
+        assignees=[
+            TaskAssigneeOut(
+                user_id=a.user_id,
+                full_name=a.full_name,
+                email=a.email,
+            )
+            for a in task.assignees
+        ],
+        reassignment_remarks=task.reassignment_remarks,
         created_by=task.created_by,
         creator_name=task.creator_name,
         has_assignee=task.has_assignee,

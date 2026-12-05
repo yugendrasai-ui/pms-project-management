@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 import logging
 from pathlib import Path
 import time
@@ -9,8 +10,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 
-from app.api.routers import auth, dashboard, health, notifications, policies, projects, tasks, users
+from app.api.routers import activity, auth, dashboard, health, notifications, policies, projects, tasks, users
 from app.api.schemas import ErrorDetail, ErrorResponse
 from app.authorization.pbac import get_pbac_engine
 from app.core.config import get_settings
@@ -33,6 +35,26 @@ def create_app() -> FastAPI:
         get_pbac_engine()
         if settings.database_url.startswith("sqlite"):
             Base.metadata.create_all(bind=engine)
+            with engine.begin() as conn:
+                cols = {row[1] for row in conn.execute(text("PRAGMA table_info(tasks)")).fetchall()}
+                if "reassignment_remarks" not in cols:
+                    conn.execute(text("ALTER TABLE tasks ADD COLUMN reassignment_remarks TEXT NOT NULL DEFAULT ''"))
+                missing_links = conn.execute(
+                    text(
+                        "SELECT id, assignee_id FROM tasks "
+                        "WHERE assignee_id IS NOT NULL "
+                        "AND id NOT IN (SELECT task_id FROM task_assignees)"
+                    )
+                ).fetchall()
+                now = datetime.now(timezone.utc)
+                for tid, uid in missing_links:
+                    conn.execute(
+                        text(
+                            "INSERT INTO task_assignees (id, task_id, user_id, assigned_at) "
+                            "VALUES (:id, :task_id, :user_id, :assigned_at)"
+                        ),
+                        {"id": str(uuid.uuid4()), "task_id": tid, "user_id": uid, "assigned_at": now},
+                    )
         if settings.seed_demo_data:
             try:
                 seed_database()
@@ -129,6 +151,7 @@ def create_app() -> FastAPI:
     app.include_router(policies.router, prefix=api_prefix)
     app.include_router(users.router, prefix=api_prefix)
     app.include_router(notifications.router, prefix=api_prefix)
+    app.include_router(activity.router, prefix=api_prefix)
 
     if settings.static_dir:
         static_root = Path(settings.static_dir)

@@ -38,6 +38,10 @@ export function fetchTaskActivity(taskId: string): Promise<ActivityEntry[]> {
   return apiRequest<ActivityEntry[]>(`/tasks/${taskId}/activity`);
 }
 
+export function fetchWorkspaceActivity(limit = 25): Promise<ActivityEntry[]> {
+  return apiRequest<ActivityEntry[]>(`/activity?limit=${limit}`);
+}
+
 export function createTask(
   projectId: string,
   input: {
@@ -46,7 +50,8 @@ export function createTask(
     status: TaskStatus;
     priority: TaskPriority;
     due_date: string | null;
-    assignee_id: string | null;
+    assignee_id?: string | null;
+    assignee_ids?: string[];
   },
 ): Promise<Task> {
   return apiRequest<Task>(`/projects/${projectId}/tasks`, {
@@ -66,10 +71,25 @@ export function updateTask(
     clear_due_date?: boolean;
     assignee_id?: string | null;
     clear_assignee?: boolean;
+    assignee_ids?: string[];
   },
 ): Promise<Task> {
   return apiRequest<Task>(`/tasks/${taskId}`, {
     method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function reassignTask(
+  taskId: string,
+  input: {
+    assignee_ids: string[];
+    remarks: string;
+    reset_to_todo?: boolean;
+  },
+): Promise<Task> {
+  return apiRequest<Task>(`/tasks/${taskId}/reassign`, {
+    method: "POST",
     body: JSON.stringify(input),
   });
 }

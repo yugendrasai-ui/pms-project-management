@@ -41,6 +41,13 @@ class MemberSummary:
     joined_at: datetime
 
 
+@dataclass(frozen=True)
+class TaskAssigneeSummary:
+    user_id: str
+    full_name: str
+    email: str
+
+
 @dataclass
 class ProjectEntity:
     id: str
@@ -76,10 +83,17 @@ class TaskEntity:
     creator_name: str
     created_at: datetime
     updated_at: datetime
+    assignee_ids: List[str] = field(default_factory=list)
+    assignees: List[TaskAssigneeSummary] = field(default_factory=list)
+    reassignment_remarks: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.assignee_ids and self.assignee_id:
+            self.assignee_ids = [self.assignee_id]
 
     @property
     def has_assignee(self) -> bool:
-        return bool(self.assignee_id)
+        return bool(self.assignee_ids or self.assignee_id)
 
     @property
     def has_required_info(self) -> bool:
@@ -90,7 +104,7 @@ class TaskEntity:
             and self.description.strip()
             and self.priority is not None
             and self.due_date is not None
-            and self.assignee_id is not None
+            and self.has_assignee
         )
 
 

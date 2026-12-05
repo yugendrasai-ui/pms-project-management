@@ -44,10 +44,15 @@ class DashboardService:
     def get_summary(self, user: UserEntity) -> DashboardStats:
         projects = [
             p
-            for p in self.project_repo.list_for_user(user.id)
+            for p in self.project_repo.list_for_user(user.id, allocated_only=True)
             if self.pbac.evaluate(user, "project:view", p).allowed
         ]
-        all_tasks = self.task_repo.list_for_user_projects(user_id=user.id, page=1, page_size=500).items
+        all_tasks = self.task_repo.list_for_user_projects(
+            user_id=user.id,
+            page=1,
+            page_size=500,
+            allocated_only=True,
+        ).items
 
         total_projects = len(projects)
         active_projects = sum(1 for p in projects if p.status == ProjectStatus.ACTIVE)
@@ -67,7 +72,7 @@ class DashboardService:
         }
 
         recent_tasks = all_tasks[:6]
-        activity = self.activity_repo.list_for_user_projects(user.id, limit=12)
+        activity = self.activity_repo.list_workspace_recent(limit=20)
 
         return DashboardStats(
             total_projects=total_projects,
