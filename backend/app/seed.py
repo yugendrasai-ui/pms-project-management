@@ -16,6 +16,7 @@ from app.infrastructure.database import Base, SessionLocal, engine
 from app.infrastructure.models import ProjectMembershipModel, ProjectModel, UserModel
 from app.infrastructure.repositories import (
     SQLAlchemyActivityRepository,
+    SQLAlchemyNotificationRepository,
     SQLAlchemyProjectRepository,
     SQLAlchemyTaskRepository,
     SQLAlchemyUserRepository,
@@ -67,7 +68,8 @@ DEMO_PROJECTS = [
                 "priority": TaskPriority.MEDIUM,
                 "days_offset": 6,
                 "assignee": "karthik.reddy@pms.dev",
-                "creator": "priya.nair@pms.dev",
+                "assignees": ["priya.nair@pms.dev", "karthik.reddy@pms.dev"],
+                "creator": "aarav.sharma@pms.dev",
             },
             {
                 "title": "Document UPI QR deep-link error codes",
@@ -162,6 +164,7 @@ def seed_database(include_existing_users: bool = False) -> None:
         project_repo = SQLAlchemyProjectRepository(db)
         task_repo = SQLAlchemyTaskRepository(db)
         activity_repo = SQLAlchemyActivityRepository(db)
+        notification_repo = SQLAlchemyNotificationRepository(db)
 
         users_by_email: Dict[str, str] = {}
         for email, full_name, password in DEMO_USERS:
@@ -209,8 +212,14 @@ def seed_database(include_existing_users: bool = False) -> None:
                 seq = task_repo.next_task_number(project.id)
                 task_key = f"{project.key}-{seq}"
                 due = date.today() + timedelta(days=task_spec["days_offset"])
-                assignee_id = users_by_email[task_spec["assignee"]] if task_spec["assignee"] else None
+                assignee_emails = task_spec.get("assignees") or (
+                    [task_spec["assignee"]] if task_spec.get("assignee") else []
+                )
+                assignee_ids = [users_by_email[e] for e in assignee_emails if e in users_by_email]
+                assignee_id = assignee_ids[0] if assignee_ids else None
                 creator_id = users_by_email[task_spec["creator"]]
+                creator_user = user_repo.get_by_id(creator_id)
+                creator_name = creator_user.full_name if creator_user else "Project Owner"
                 task = task_repo.create(
                     project_id=project.id,
                     task_key=task_key,
@@ -221,6 +230,7 @@ def seed_database(include_existing_users: bool = False) -> None:
                     due_date=due,
                     assignee_id=assignee_id,
                     created_by=creator_id,
+                    assignee_ids=assignee_ids,
                 )
                 assignee_note = f" (assigned to {task.assignee_name})" if task.assignee_name else ""
                 activity_repo.log(
@@ -230,6 +240,17 @@ def seed_database(include_existing_users: bool = False) -> None:
                     project_id=project.id,
                     task_id=task.id,
                 )
+                if task.status == TaskStatus.TODO and assignee_ids:
+                    for uid in assignee_ids:
+                        if uid != creator_id:
+                            notification_repo.create(
+                                user_id=uid,
+                                actor_id=creator_id,
+                                title=f"Assigned to {task.task_key}",
+                                message=f"{creator_name} assigned you to {task.task_key}: {task.title}",
+                                project_id=project.id,
+                                task_id=task.id,
+                            )
 
         # Also add sample Indian teammates + tasks into any pre-existing local projects if they have < 2 members
         if include_existing_users:
